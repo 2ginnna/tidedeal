@@ -1,0 +1,122 @@
+# TideDeal
+
+TideDeal은 가상 항차에서 적시 입항으로 기대되는 연료비 절감을 비교하고, 선주와 용선자가 그 이익을 공유하는 약정을 실행하는 Solana 해커톤 MVP입니다. 브라우저의 모든 항차·연료·비용 데이터는 `SIMULATED VOYAGE`로 표시합니다. 로컬 데모는 서명된 트랜잭션을 LiteSVM에서 실행하며 프로그램과 SPL 잔고를 직접 검증할 수 있습니다.
+
+## 1. 프로젝트 준비와 계약 빌드
+
+Node.js 24, Git, Python 3.10 이상을 준비하세요. 저장소를 내려받은 뒤 프로젝트 루트에서 시작합니다.
+
+```bash
+git clone https://github.com/2ginnna/tidedeal.git
+cd tidedeal
+```
+
+Windows에서는 관리자 PowerShell에서 `wsl --install -d Ubuntu`로 Ubuntu를 설치하고 재부팅합니다. Ubuntu 터미널에서 Windows 작업 폴더를 열거나 그 환경에 저장소를 내려받으세요. [Anchor 설치 가이드](https://www.anchor-lang.com/docs/installation)에 따라 Rust, Anchor 1.2.2, Agave 4.1.2를 설치한 뒤 Linux, WSL 또는 macOS 터미널의 프로젝트 루트에서 실행합니다.
+
+```bash
+cargo build-sbf --tools-version v1.57 --arch v3 -- --locked
+mkdir -p target/idl
+anchor idl build -p tidedeal -o target/idl/tidedeal.json -- --locked
+cp target/idl/tidedeal.json web/src/idl/tidedeal.json
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r tests/requirements.txt
+python -m unittest discover -s tests -v
+```
+
+계약 빌드가 성공하면 `target/deploy/tidedeal.so`가 생기고, 테스트는 `Ran 9 tests`와 `OK`를 표시합니다. `%LOCALAPPDATA%\TideDeal\toolchain`에 Windows 네이티브 도구가 이미 준비된 환경에서는 프로젝트 루트에서 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-contract.ps1`로도 빌드할 수 있습니다.
+
+## 2. 브라우저에서 데모 실행하기
+
+두 PowerShell 창을 열고 데모 중에는 둘 다 켜 두세요.
+
+**첫 번째 창 · 프로젝트 루트에서 Solana 로컬 런타임 실행**
+
+```powershell
+python -m pip install --user -r tests/requirements.txt
+python scripts/local-demo.py
+```
+
+**두 번째 창 · Next.js**
+
+```powershell
+Set-Location web
+npm.cmd ci
+$env:NEXT_PUBLIC_TIDEDEAL_CLUSTER = 'localnet'
+$env:NEXT_PUBLIC_TIDEDEAL_RPC = 'http://127.0.0.1:8899'
+npm.cmd run dev -- --hostname 127.0.0.1 --port 3001
+```
+
+두 번째 창은 프로젝트 루트에서 시작합니다. Linux, WSL 또는 macOS에서는 활성화한 Python 가상환경에서 런타임을 실행하고, 웹 터미널에서는 `npm.cmd`를 `npm`으로, `$env:이름 = '값'`을 `export 이름='값'`으로 바꿉니다.
+
+[TideDeal 로컬 데모](http://127.0.0.1:3001/#contract)를 여세요. 이 모드의 데모 지갑은 브라우저 탭 메모리에서 생성됩니다. 새로고침하면 키가 사라지며, 로컬 런타임을 재시작하면 기존 계약·토큰·거래 영수증도 사라집니다. 데모 서비스는 `127.0.0.1`에만 열립니다. 포트 8899 또는 3001이 사용 중이면 이 프로젝트가 해당 포트에서 이미 실행 중인지 먼저 확인하세요.
+
+1. `Baseline anchorage wait`를 12h에 두세요. 연료비 절감 `$12,000`, 공동 순편익 `$10,000`이 표시됩니다.
+2. **Prepare local demo wallets → Create draft → Sign terms**를 누릅니다. 선주가 초안을 만들고 동의합니다.
+3. 상단에서 **Charterer demo wallet → Sign terms → Fund escrow**를 선택합니다. 5,000 테스트 토큰이 예치됩니다.
+4. **Verifier demo wallet → Use simulated report → Attest outcome**을 선택합니다. 보고서는 합의된 항차 조건으로 생성되며 정확한 손익·보상·수수료를 포함합니다.
+5. **Shipowner demo wallet**과 **Charterer demo wallet**에서 각각 화면의 정산 금액을 확인하고 **Approve verified outcome**을 누릅니다.
+6. **Settle contract → View transaction**을 누릅니다. 선주 보상 3,500, 수수료 1,000, 용선자 환불 500 테스트 토큰이 처리됩니다. 로컬 Explorer는 거래 서명과 실행 로그를 표시합니다. 런타임이 실행 중이면 공유 계약 링크를 다시 열어도 최종 거래를 조회할 수 있습니다.
+7. 차단 시연을 하려면 **New draft**에서 **Shipowner demo wallet**로 바꾸고 `Baseline anchorage wait`를 2h, `Escrow cap`을 1,500으로 설정합니다. 새 계약에 양측이 서명하고 예치한 뒤 **Open dispute**를 누릅니다. 두 당사자가 **Approve refund**에 서명하면 **Release refund**가 가능합니다.
+
+프론트엔드 검증 명령은 저장소의 **`web/`**에서 실행합니다.
+
+```powershell
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+## 3. Devnet에 프로그램 배포하기
+
+별도로 Devnet 데모를 구성할 때는 저장소 외부에 프로그램과 배포 지갑 키를 생성합니다. **프로젝트 루트**의 Linux, WSL 또는 macOS 터미널에서 실행합니다.
+
+```bash
+tide_keys="$HOME/.config/tidedeal"
+mkdir -p "$tide_keys"
+solana-keygen new --outfile "$tide_keys/devnet-deployer.json"
+solana-keygen new --outfile "$tide_keys/tidedeal-program.json"
+devnet='https://api.devnet.solana.com'
+deployer="$tide_keys/devnet-deployer.json"
+program_key="$tide_keys/tidedeal-program.json"
+solana-keygen pubkey "$program_key"
+solana --url "$devnet" genesis-hash
+solana --url "$devnet" --keypair "$deployer" address
+solana --url "$devnet" --keypair "$deployer" balance
+```
+
+출력한 새 프로그램 공개키를 `declare_id!`, `Anchor.toml`의 두 주소, `tests/test_protocol.py`, `scripts/local-demo.py`에 반영한 뒤 1단계로 돌아가 다시 빌드하고 IDL을 복사합니다. [Solana Devnet Faucet](https://faucet.solana.com/)에서 배포 지갑의 공개 주소에 테스트 SOL을 요청하세요. 각 역할 지갑에도 거래 수수료용 Devnet SOL이 필요합니다. Genesis hash가 `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`이고 필요한 테스트 SOL이 있으면 같은 터미널에서 배포할 수 있습니다.
+
+```bash
+solana --url "$devnet" --keypair "$deployer" program deploy --program-id "$program_key" target/deploy/tidedeal.so
+solana --url "$devnet" --keypair "$deployer" program show "$(solana-keygen pubkey "$program_key")"
+```
+
+Devnet 데모에는 테스트 SPL mint를 사용하세요. 이 예에서는 `spl-token`으로 테스트 mint를 준비합니다. `TEST_MINT_PUBLIC_ADDRESS`와 `CHARTERER_PUBLIC_ADDRESS`는 출력된 mint와 용선자 지갑의 공개 주소로 바꿉니다.
+
+```bash
+spl-token --url "$devnet" --fee-payer "$deployer" --owner "$deployer" create-token --decimals 6
+mint='TEST_MINT_PUBLIC_ADDRESS'
+charterer='CHARTERER_PUBLIC_ADDRESS'
+spl-token --url "$devnet" --fee-payer "$deployer" --owner "$deployer" create-account "$mint"
+spl-token --url "$devnet" --fee-payer "$deployer" --owner "$deployer" mint "$mint" 6000
+spl-token --url "$devnet" --fee-payer "$deployer" --owner "$deployer" transfer "$mint" 6000 "$charterer" --fund-recipient --allow-unfunded-recipient
+```
+
+`web/.env.example`을 `web/.env.local`로 복사하세요. `NEXT_PUBLIC_TIDEDEAL_CLUSTER=devnet`, `NEXT_PUBLIC_TIDEDEAL_RPC=https://api.devnet.solana.com`, `NEXT_PUBLIC_TIDEDEAL_TEST_MINT=<TEST_MINT>`를 설정합니다. `NEXT_PUBLIC_TIDEDEAL_FEE_RECIPIENT`에는 수수료 수취용 별도의 테스트 지갑 공개 주소를 지정할 수 있습니다. `localnet` 환경변수를 설정했던 창은 닫고 새 창에서 `npm.cmd run dev`로 실행하세요.
+
+Wallet Standard 호환 브라우저 확장 지갑에서 테스트 네트워크를 켜고 선주, 용선자, 검증자의 주소가 각각 다른지 확인하세요. **Copy link**로 각 브라우저 프로필에서 같은 계약을 엽니다. 초안 생성자가 **Download terms**로 약정 JSON을 세 역할에 공유합니다. 검증자는 약정 파일을 가져와 대조한 뒤 결과를 제출하고 **Download report**로 검증 보고서 JSON을 당사자에게 전달합니다. 두 당사자는 원본 약정과 보고서를 가져와 계약 조건·항차 기준·정산 금액이 일치할 때 승인합니다. **View transaction**은 Devnet Solana Explorer를 엽니다. 초기 데모의 요약문 전용 TXT 보고서에는 금액 검증에 필요한 필드가 없으므로 추가 승인이 필요한 계약은 새 약정으로 진행하세요. [Solana 클러스터 안내](https://solana.com/developers/docs/references/clusters)
+
+## 4. GitHub와 Vercel Preview
+
+`.env.local`, 배포 키, 빌드 결과는 `.gitignore`에 등록되어 있습니다. 커밋 전에 `git diff --cached --name-only`로 포함된 파일을 확인하세요.
+
+GitHub `Actions`에서 `Verify TideDeal`이 통과했는지 확인합니다. Vercel에서 **Add New → Project**로 저장소를 가져오고 **Root Directory**에 `web`, **Node.js Version**에 `24.x`를 설정하세요. Preview 환경에 위 Devnet 설정의 공개 값만 추가합니다. 기본 브랜치 배포 설정을 확인하고 Preview에서 지갑 연결 및 Explorer를 재검증합니다. Devnet 프로그램이 배포되기 전에는 앱이 분석 화면과 RPC 상태를 표시하며 서명 버튼을 비활성화합니다. [Vercel GitHub 연동](https://vercel.com/docs/git/vercel-for-github)
+
+## 현재 범위
+
+- 입항 시각과 비용은 가상 자료입니다. 지도 지형은 [Natural Earth 1:110m Land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/)를 사용합니다.
+- 정산 방향은 용선자에서 선주로 제한합니다. 원문은 브라우저와 당사자 간 파일로 관리하고, 온체인에는 해시와 정산 상태를 저장합니다.
+- 로컬 테스트와 브라우저 데모를 우선 검증했습니다. Devnet에는 faucet 제한으로 배포하지 못했고, GitHub Actions 원격 실행 및 Vercel 연결은 배포 단계에서 확인해야 합니다.
+- 잠금 파일의 Anchor·Solana 호환 의존성에는 `npm audit`가 보고하는 전이 의존성 보안 항목이 있습니다. 해커톤 테스트 네트워크만 대상으로 합니다.
