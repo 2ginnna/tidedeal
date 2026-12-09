@@ -1,7 +1,7 @@
 export type Language = "en" | "ko";
 
 const korean = {
-  "Protected settlement demo": "확정 지급 보호 데모",
+  "TideDeal settlement demo": "TideDeal 정산 데모",
   "Test tokens only. Legal enforceability and commercial payment processing have not been verified.": "시험 토큰 전용입니다. 해운계약의 법적 효력과 상용 결제는 검증 과제로 남아 있습니다.",
   "Devnet deployment pending": "새 계약의 Devnet 배포 대기 중",
   "This page shows the new workflow. Transactions will be available after the v2 program and test token are connected on Devnet.": "새 정산 절차를 미리 볼 수 있습니다. Devnet에 새 계약과 테스트 토큰을 연결하면 거래를 실행할 수 있습니다.",
@@ -27,7 +27,7 @@ const korean = {
   "Execute finalized payment": "확정 금액 지급 실행",
   "Execute finalized refund": "확정 환불 실행",
   "Partial payment": "부분 정산",
-  "Public partial settlement demo": "공개 부분 정산 데모",
+  "Partial settlement transactions": "부분 정산 거래 내역",
   "Follow finalized Solana Devnet transactions for a simulated voyage without connecting a wallet.": "지갑 연결 없이 모의 항차의 Solana Devnet 확정 거래를 순서대로 볼 수 있습니다.",
   "Demo case": "정산 사례",
   "Fee recalculation": "수수료 재계산",
@@ -116,9 +116,7 @@ const korean = {
   "Simulated voyage · {hours} h anchorage wait · USD": "모의 항차 · 정박지 대기 {hours}시간 · USD",
   "After-settlement amounts are net of fees.": "정산 후 금액은 수수료를 차감한 값입니다.",
   "View settlement demo without a wallet": "지갑 없이 정산 데모 보기",
-  "Open simulated contract": "모의 계약 열기",
   "Agree and settle how shipowners and charterers share the savings from just-in-time arrival.": "적시 입항으로 아낀 비용을 선주와 용선자가 합의하고 정산합니다.",
-  "View completed demo": "완료된 데모 보기",
   "Completed settlement demo": "완료된 정산 데모",
   "Back to voyage": "항차 개요로 돌아가기",
   "Checking the public Devnet settlement…": "공개 Devnet 정산 확인 중…",

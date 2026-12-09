@@ -441,11 +441,7 @@ function Operations() {
             <p>{t("After-settlement amounts are net of fees.")}</p>
           </div>
           <div className="overview-actions">
-            <Button asChild className="overview-demo-button"><Link href="/v2">{t("View settlement demo without a wallet")} <ArrowRight size={16} aria-hidden="true" /></Link></Button>
-            <div className="overview-secondary">
-              <Link href="/demo" target="_blank" rel="noreferrer">{t("View completed demo")} <ArrowUpRight size={14} aria-hidden="true" /></Link>
-              <a href="#contract" onClick={() => setActiveNav("contract")}>{t("Open simulated contract")} <ArrowRight size={14} aria-hidden="true" /></a>
-            </div>
+            <Button asChild className="overview-demo-button"><Link href="/demo">{t("View settlement demo without a wallet")} <ArrowRight size={16} aria-hidden="true" /></Link></Button>
           </div>
         </section>
         <PortCallRecord t={t} />

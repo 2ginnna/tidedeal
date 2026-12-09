@@ -103,10 +103,6 @@ input, textarea { color: var(--foreground); }
 .overview-settlement p { margin: 8px 0 0; }
 .overview-actions { grid-area: actions; align-self: start; min-width: 0; }
 .overview-demo-button { max-width: 100%; height: auto; min-height: 44px; padding-block: 8px; white-space: normal; }
-.overview-secondary { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 4px; }
-.overview-secondary a { display: inline-flex; align-items: center; gap: 5px; padding-block: 8px; color: #b5c7d5; font-size: 12px; }
-.overview-secondary a:hover { color: #effbff; text-decoration: underline; }
-.overview-secondary svg { flex-shrink: 0; }
 
 .port-call { margin-bottom: 18px; }
 .port-call .panel-head { min-height: auto; align-items: center; padding-bottom: 12px; }

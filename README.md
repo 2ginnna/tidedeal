@@ -7,8 +7,7 @@ TideDeal은 적시 입항의 예상 비용을 비교하고, 선주와 용선자�
 | 화면 | 볼 수 있는 내용 | 링크 |
 | --- | --- | --- |
 | 메인 화면 | 항차 개요와 연료비·체선료 추정 | [TideDeal 메인 화면](https://tidedeal.vercel.app/) |
-| 기존 정산 데모 `/demo` | 지갑 연결 없이 완료된 V1 정산 조회 | [기존 정산 데모](https://tidedeal.vercel.app/demo) · [V1 Devnet 영수증](https://explorer.solana.com/tx/5PTsXh28JXz643uE4tZhUJRVGfW3u5v39YFNFrozu8SNF932jskZnkQvvaYZSWEu1Uw82mokCrNFwsbMLXgNBUcG?cluster=devnet) |
-| 부분 정산 데모 `/v2` | 지갑 연결 없이 부분 지급부터 최종 정산까지 확인 | [부분 정산 데모](https://tidedeal.vercel.app/v2) |
+| 정산 데모 `/demo` | 지갑 연결 없이 부분 지급, 수정 보고서와 재승인, 잔액 지급 조회 | [TideDeal 정산 데모](https://tidedeal.vercel.app/demo) |
 
 ### 부분 정산 Devnet 거래
 
@@ -74,9 +73,9 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3001
 
 ### 확정 지급 보호 데모
 
-[공개 부분 정산 데모](https://tidedeal.vercel.app/v2)에서 지갑 연결 없이 Devnet의 확정 거래를 볼 수 있습니다. 수수료 재계산과 상한 적용 사례에서 부분 지급, 수정 보고서 제출, 양측 재승인, 잔액 지급을 순서대로 확인하고 각 단계의 Solana Explorer 링크를 열 수 있습니다.
+[공개 정산 데모](https://tidedeal.vercel.app/demo)에서 지갑 연결 없이 Devnet의 확정 거래를 볼 수 있습니다. 수수료 재계산과 상한 적용 사례에서 부분 지급, 수정 보고서 제출, 양측 재승인, 잔액 지급을 순서대로 확인하고 각 단계의 Solana Explorer 링크를 열 수 있습니다.
 
-[로컬 확정 지급 보호 화면](http://127.0.0.1:3001/v2)은 별도 프로그램 `tidedeal_v2`로 새 거래를 실행합니다. 위 빌드 명령으로 두 프로그램을 빌드한 다음 로컬 런타임을 시작하세요. **로컬 데모 지갑 준비**를 누르면 선주, 용선자, 검증자, 대체 검증자, 판단자, 대체 판단자 역할을 바꿔가며 시연할 수 있습니다. 기존 공개 `/demo`와 거래 영수증은 첫 번째 프로그램을 계속 조회합니다.
+[로컬 정산 화면](http://127.0.0.1:3001/demo)은 프로그램 `tidedeal_v2`로 새 거래를 실행합니다. 위 빌드 명령으로 두 프로그램을 빌드한 다음 로컬 런타임을 시작하세요. **로컬 데모 지갑 준비**를 누르면 선주, 용선자, 검증자, 대체 검증자, 판단자, 대체 판단자 역할을 바꿔가며 시연할 수 있습니다.
 
 - **확정 지급과 환불** — 양측이 동일한 보고서 버전을 승인하면 지급액이 확정됩니다. 이후 기한이 지나도 누구나 약정된 지급을 실행할 수 있습니다. 용선자는 양측이 취소에 합의했거나 독립 절차에서 지급 의무 없음이 결정된 건만 환불받습니다.
 - **분쟁과 보고서** — 결과 확정 전 이의를 제기할 수 있습니다. 수정 보고서의 새 버전은 새로운 양측 승인을 요구합니다. 노트 원문은 당사자끼리 JSON 파일로 공유하고 프로그램은 버전과 해시를 기록합니다.
@@ -87,7 +86,9 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3001
 
 부분 정산을 시연하려면 보고서를 제출한 뒤 선주 역할로 테스트 토큰 2,500개를 제안하고 용선자 역할로 승인합니다. 두 사람이 같은 보고서를 최종 승인한 뒤 정산을 실행하면 총 보상 3,500개 중 남은 1,000개가 지급되고, 수수료 1,000개와 반환액 500개가 처리됩니다.
 
-항차 개요의 **View completed demo**를 누르면 지갑 연결 없이 [완료된 정산 데모](http://127.0.0.1:3001/demo)를 열 수 있습니다. 정산 전후의 모의 달러 금액과 Devnet 테스트 토큰 지급 내역이 함께 표시됩니다. Devnet 조회에 실패하면 로컬 LiteSVM에서 실행한 정산 영수증을 표시합니다. [공개 Devnet 정산 거래](https://explorer.solana.com/tx/5PTsXh28JXz643uE4tZhUJRVGfW3u5v39YFNFrozu8SNF932jskZnkQvvaYZSWEu1Uw82mokCrNFwsbMLXgNBUcG?cluster=devnet)
+### 초기 계약 참고 기록
+
+초기 계약의 정산 영수증 화면을 지갑 연결 없이 확인할 수 있습니다. Devnet 조회 실패 시 화면에 로컬 LiteSVM에서 실행한 정산 영수증이 표시됩니다. [로컬 V1 참고 화면](http://127.0.0.1:3001/demo/v1) · [V1 Devnet 정산 거래](https://explorer.solana.com/tx/5PTsXh28JXz643uE4tZhUJRVGfW3u5v39YFNFrozu8SNF932jskZnkQvvaYZSWEu1Uw82mokCrNFwsbMLXgNBUcG?cluster=devnet)
 
 1. `Baseline anchorage wait`를 12h에 두세요. 연료비 절감 `$12,000`, 공동 순편익 `$10,000`이 표시됩니다.
 2. **Prepare local demo wallets → Create draft → Sign terms**를 누릅니다. 선주가 초안을 만들고 동의합니다.
@@ -144,7 +145,7 @@ spl-token --url "$devnet" --fee-payer "$deployer" --owner "$deployer" transfer "
 
 `web/.env.example`을 `web/.env.local`로 복사하세요. `NEXT_PUBLIC_TIDEDEAL_CLUSTER=devnet`, `NEXT_PUBLIC_TIDEDEAL_RPC=https://api.devnet.solana.com`, `NEXT_PUBLIC_TIDEDEAL_TEST_MINT=<TEST_MINT>`를 설정합니다. `NEXT_PUBLIC_TIDEDEAL_FEE_RECIPIENT`에는 수수료 수취용 별도의 테스트 지갑 공개 주소를 지정할 수 있습니다. `localnet` 환경변수를 설정했던 창은 닫고 새 창에서 `npm.cmd run dev`로 실행하세요.
 
-다른 공개 데모를 사용하려면 `NEXT_PUBLIC_TIDEDEAL_DEVNET_PROGRAM`에 배포 프로그램 주소, `NEXT_PUBLIC_TIDEDEAL_DEMO_VOYAGE`에 완료 계약 주소, `NEXT_PUBLIC_TIDEDEAL_DEMO_SIGNATURE`에 최종 정산 거래 서명을 설정하세요. 웹 앱을 다시 실행하거나 빌드하면 읽기 전용 데모에서 지정한 계약과 지급 내역을 검증합니다. 기본값은 [TideDeal 공개 데모의 계약과 거래](web/src/lib/devnet-demo.json)입니다.
+V1 참고 화면의 영수증을 변경하려면 `NEXT_PUBLIC_TIDEDEAL_DEVNET_PROGRAM`에 배포 프로그램 주소, `NEXT_PUBLIC_TIDEDEAL_DEMO_VOYAGE`에 완료 계약 주소, `NEXT_PUBLIC_TIDEDEAL_DEMO_SIGNATURE`에 최종 정산 거래 서명을 설정하세요. 웹 앱을 다시 실행하거나 빌드하면 읽기 전용 화면에서 지정한 계약과 지급 내역을 검증합니다. 기본값은 [초기 정산 계약과 거래](web/src/lib/devnet-demo.json)입니다.
 
 새 정산 흐름을 Devnet에 열 때는 `tidedeal_v2.so`를 별도 프로그램 ID로 배포하고 `NEXT_PUBLIC_TIDEDEAL_V2_DEVNET_PROGRAM`과 `NEXT_PUBLIC_TIDEDEAL_V2_TEST_MINT`를 설정하세요. 기존 공개 영수증 설정과 별도로 관리합니다. 배포 전에 해당 프로그램 ID와 IDL의 일치 여부 및 두 정산 흐름을 Devnet에서 확인하세요.
 

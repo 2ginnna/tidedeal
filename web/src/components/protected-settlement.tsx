@@ -53,7 +53,7 @@ function download(name: string, text: string) {
 }
 
 function ProtectedConsole() {
-  const { t, language } = useAppLanguage("Protected settlement demo");
+  const { t, language } = useAppLanguage("TideDeal settlement demo");
   const { connection } = useConnection();
   const wallet = useWallet();
   const [local, setLocal] = useState<LocalV2>();
@@ -247,9 +247,9 @@ function ProtectedConsole() {
     </header>
     <main className="main-content">
       <div className="hero"><div>
-        <h1>{t("Protected settlement demo")}</h1>
+        <h1>{t("TideDeal settlement demo")}</h1>
         <p>{t("Test tokens only. Legal enforceability and commercial payment processing have not been verified.")}</p>
-      </div><Button asChild variant="outline"><Link href="/demo">{t("Completed settlement demo")} <ArrowUpRight size={14} /></Link></Button></div>
+      </div></div>
 
       {CLUSTER === "devnet" && <PartialSettlementDemo language={language} t={t} />}
 

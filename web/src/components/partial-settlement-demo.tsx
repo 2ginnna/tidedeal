@@ -59,7 +59,7 @@ export default function PartialSettlementDemo({ language, t }: { language: Langu
   return <section className="panel v2-panel partial-demo" aria-labelledby="partial-demo-title">
     <div className="partial-demo-head">
       <div>
-        <h2 id="partial-demo-title">{t("Public partial settlement demo")}</h2>
+        <h2 id="partial-demo-title">{t("Partial settlement transactions")}</h2>
         <p>{t("Follow finalized Solana Devnet transactions for a simulated voyage without connecting a wallet.")}</p>
       </div>
       <a className="port-call-source" href={explorer("address", demo.address)} target="_blank" rel="noreferrer">
