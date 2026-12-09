@@ -32,6 +32,11 @@ const actions: Record<V2Action, Message> = {
   acceptRefund: "Approve cancellation and refund", settle: "Execute finalized payment", refund: "Execute finalized refund",
 };
 const documents: Record<DocumentKind, Message> = { report: "Report file", dispute: "Dispute evidence file", decision: "Decision file" };
+const previewSteps: [Message, Message][] = [
+  ["Payment finalized", "Both parties approve the current report and fix its payout."],
+  ["Execute finalized payment", "Anyone can execute the fixed payment after approval, including after the deadline."],
+  ["Independent resolution", "A revised report requires fresh approvals. An unresolved case can move to an independent decision maker."],
+];
 const namedRoles = V2_ROLES.filter((name) => name !== "owner");
 const keyFor = (address: PublicKey, kind: DocumentKind) => `tidedeal:v2:${address.toBase58()}:${kind}`;
 
@@ -228,7 +233,13 @@ function ProtectedConsole() {
         <p>{t("Test tokens only. Legal enforceability and commercial payment processing have not been verified.")}</p>
       </div><Button asChild variant="outline"><Link href="/demo">{t("Completed settlement demo")} <ArrowUpRight size={14} /></Link></Button></div>
 
-      {!V2_ENABLED ? <p className="notice">{t("This version is available on the local test runtime. The public Devnet demo is linked above.")}</p> : <>
+      {!V2_ENABLED ? <section className="panel v2-panel" aria-labelledby="v2-preview-title">
+        <h2 id="v2-preview-title">{t("Devnet deployment pending")}</h2>
+        <p>{t("This page shows the new workflow. Transactions will be available after the v2 program and test token are connected on Devnet.")}</p>
+        <dl className="v2-details">
+          {previewSteps.map(([label, text]) => <div key={label}><dt>{t(label)}</dt><dd>{t(text)}</dd></div>)}
+        </dl>
+      </section> : <>
         <section className="panel v2-panel">
           <h2>{t("Agreement")}</h2>
           <div className="v2-row">

@@ -7,9 +7,9 @@ import { demoEconomics, hashDocument, hex, type Economics } from "@/lib/deal-rev
 import { CLUSTER, DEVNET_HASH, isLocalEndpoint } from "@/lib/solana";
 
 const configuredProgram = process.env.NEXT_PUBLIC_TIDEDEAL_V2_DEVNET_PROGRAM;
-export const V2_ENABLED = CLUSTER === "localnet" || Boolean(configuredProgram);
-export const V2_PROGRAM = new PublicKey(CLUSTER === "devnet" && configuredProgram ? configuredProgram : idl.address);
 export const V2_TEST_MINT = process.env.NEXT_PUBLIC_TIDEDEAL_V2_TEST_MINT ?? "";
+export const V2_ENABLED = CLUSTER === "localnet" || Boolean(configuredProgram && V2_TEST_MINT);
+export const V2_PROGRAM = new PublicKey(CLUSTER === "devnet" && configuredProgram ? configuredProgram : idl.address);
 const LOCAL_HASH = "ArFC4mz3qsuzPn1Q3onaZREKJGJyZ1uaGvpGJSCtFjcU";
 const programFor = (connection: Connection) => new Program({ ...idl, address: V2_PROGRAM.toBase58() } as Idl, { connection });
 

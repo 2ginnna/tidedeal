@@ -3,7 +3,10 @@ export type Language = "en" | "ko";
 const korean = {
   "Protected settlement demo": "확정 지급 보호 데모",
   "Test tokens only. Legal enforceability and commercial payment processing have not been verified.": "시험 토큰 전용입니다. 해운계약의 법적 효력과 상용 결제는 검증 과제로 남아 있습니다.",
-  "This version is available on the local test runtime. The public Devnet demo is linked above.": "새 계약은 로컬 시험 환경에서 이용할 수 있습니다. 공개 Devnet 데모는 위 링크에서 볼 수 있습니다.",
+  "Devnet deployment pending": "새 계약의 Devnet 배포 대기 중",
+  "This page shows the new workflow. Transactions will be available after the v2 program and test token are connected on Devnet.": "새 정산 절차를 미리 볼 수 있습니다. Devnet에 새 계약과 테스트 토큰을 연결하면 거래를 실행할 수 있습니다.",
+  "Both parties approve the current report and fix its payout.": "양측이 같은 보고서를 승인하면 지급액이 확정됩니다.",
+  "A revised report requires fresh approvals. An unresolved case can move to an independent decision maker.": "수정 보고서는 양측의 재승인을 받습니다. 합의가 어려우면 독립 판단 절차로 이관합니다.",
   "Agreement": "약정",
   "Role": "역할",
   "Backup verifier": "대체 검증자",
