@@ -414,7 +414,7 @@ function Operations() {
           <h1>{t("Voyage overview")}</h1><p>{t(PORT_CALL.origin)}<ArrowRight size={15} />{t(PORT_CALL.destination)}</p></div>
           <div className="hero-actions">
             <Button asChild className="hero-button"><Link href="/demo" target="_blank" rel="noreferrer">{t("View completed demo")} <ArrowUpRight size={16} /></Link></Button>
-            <Button asChild variant="outline" className="hero-button"><Link href="/v2">{t("Protected settlement demo")} <ArrowRight size={16} /></Link></Button>
+            <Button asChild variant="outline" className="hero-button"><Link href="/v2">{t("View partial settlement demo")} <ArrowRight size={16} /></Link></Button>
             <Button asChild variant="outline" className="hero-button"><a href="#contract" onClick={() => setActiveNav("contract")}>{t("Open simulated contract")} <ArrowRight size={16} /></a></Button>
           </div>
         </div>

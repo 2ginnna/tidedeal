@@ -114,6 +114,7 @@ const korean = {
   "Open simulated contract": "모의 계약 열기",
   "Agree and settle how shipowners and charterers share the savings from just-in-time arrival.": "적시 입항으로 아낀 비용을 선주와 용선자가 합의하고 정산합니다.",
   "View completed demo": "완료된 데모 보기",
+  "View partial settlement demo": "부분 정산 데모 보기",
   "Completed settlement demo": "완료된 정산 데모",
   "Back to voyage": "항차 개요로 돌아가기",
   "Checking the public Devnet settlement…": "공개 Devnet 정산 확인 중…",
