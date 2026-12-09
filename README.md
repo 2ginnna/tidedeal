@@ -33,14 +33,11 @@ BIMCO의 적시 입항 표준 조항에는 속도 조정 요청과 선주의 동
 
 [부분 지급 거래](https://explorer.solana.com/tx/4NGYH6nkU7xrixUjMX2jTjXJNw6oviY4QtwLvvyKoqhJHGDc3pQoQynGQPQ1XQm7GMRj6AKvZHRcrg5bZD47Gbp1?cluster=devnet) · [최종 정산 거래](https://explorer.solana.com/tx/5vCAPYuuACzTrLSQrRRLbE2ZHn2dVRRviGwncWpKmNHPzKe8a7TP9WLaMCgiQZB1oLTvG3n77fWzUcfSz4eze39u?cluster=devnet)
 
-<details>
-<summary>실제 앱 화면</summary>
+### 실제 앱 화면
 
 [![항차 시뮬레이터의 연료비 비교와 항로 지도](docs/images/voyage-overview.png)](https://tidedeal.vercel.app/)
 
 [![정산 데모의 부분 지급과 최종 정산 화면](docs/images/partial-settlement.png)](https://tidedeal.vercel.app/demo)
-
-</details>
 
 ## 현재 범위
 
