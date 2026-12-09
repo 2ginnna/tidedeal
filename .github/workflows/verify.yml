@@ -23,12 +23,14 @@ jobs:
           chmod +x "$RUNNER_TEMP/anchor"
           echo "$RUNNER_TEMP/solana-release/bin" >> "$GITHUB_PATH"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Build and verify the client IDL
+      - name: Build and verify both client IDLs
         run: |
           cargo build-sbf --tools-version v1.57 --arch v3 -- --locked
           mkdir -p target/idl
-          anchor idl build -p tidedeal -o target/idl/tidedeal.json -- --locked
-          python -c 'import json; from pathlib import Path; assert json.loads(Path("target/idl/tidedeal.json").read_text()) == json.loads(Path("web/src/idl/tidedeal.json").read_text())'
+          for program in tidedeal tidedeal_v2; do
+            anchor idl build -p "$program" -o "target/idl/$program.json" -- --locked
+            python -c 'import json, sys; from pathlib import Path; name = sys.argv[1]; assert json.loads(Path(f"target/idl/{name}.json").read_text()) == json.loads(Path(f"web/src/idl/{name}.json").read_text())' "$program"
+          done
       - name: Run signed SPL settlement tests
         run: |
           python -m pip install -r tests/requirements.txt

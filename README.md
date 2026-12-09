@@ -22,15 +22,17 @@ Windows에서는 관리자 PowerShell에서 `wsl --install -d Ubuntu`로 Ubuntu�
 ```bash
 cargo build-sbf --tools-version v1.57 --arch v3 -- --locked
 mkdir -p target/idl
-anchor idl build -p tidedeal -o target/idl/tidedeal.json -- --locked
-cp target/idl/tidedeal.json web/src/idl/tidedeal.json
+for program in tidedeal tidedeal_v2; do
+  anchor idl build -p "$program" -o "target/idl/$program.json" -- --locked
+  cp "target/idl/$program.json" "web/src/idl/$program.json"
+done
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r tests/requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-계약 빌드가 성공하면 `target/deploy/tidedeal.so`가 생기고, 테스트는 `Ran 9 tests`와 `OK`를 표시합니다. `%LOCALAPPDATA%\TideDeal\toolchain`에 Windows 네이티브 도구가 이미 준비된 환경에서는 프로젝트 루트에서 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-contract.ps1`로도 빌드할 수 있습니다.
+계약 빌드가 성공하면 `target/deploy/tidedeal.so`와 `target/deploy/tidedeal_v2.so`가 생깁니다. 테스트는 기존과 신규 계약을 함께 실행합니다. `%LOCALAPPDATA%\TideDeal\toolchain`에 Windows 네이티브 도구가 이미 준비된 환경에서는 프로젝트 루트에서 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-contract.ps1`로도 빌드할 수 있습니다.
 
 ## 2. 브라우저에서 데모 실행하기
 
@@ -56,6 +58,15 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3001
 두 번째 창은 프로젝트 루트에서 시작합니다. Linux, WSL 또는 macOS에서는 활성화한 Python 가상환경에서 런타임을 실행하고, 웹 터미널에서는 `npm.cmd`를 `npm`으로, `$env:이름 = '값'`을 `export 이름='값'`으로 바꿉니다.
 
 [TideDeal 로컬 데모](http://127.0.0.1:3001/#contract)를 여세요. 이 모드의 데모 지갑은 브라우저 탭 메모리에서 생성됩니다. 새로고침하면 키가 사라지며, 로컬 런타임을 재시작하면 기존 계약·토큰·거래 영수증도 사라집니다. 데모 서비스는 `127.0.0.1`에만 열립니다. 포트 8899 또는 3001이 사용 중이면 이 프로젝트가 해당 포트에서 이미 실행 중인지 먼저 확인하세요.
+
+### 확정 지급 보호 데모
+
+[로컬 확정 지급 보호 화면](http://127.0.0.1:3001/v2)은 별도 프로그램 `tidedeal_v2`로 새 거래를 실행합니다. 위 빌드 명령으로 두 프로그램을 빌드한 다음 로컬 런타임을 시작하세요. **로컬 데모 지갑 준비**를 누르면 선주, 용선자, 검증자, 대체 검증자, 판단자, 대체 판단자 역할을 바꿔가며 시연할 수 있습니다. 기존 공개 `/demo`와 거래 영수증은 첫 번째 프로그램을 계속 조회합니다.
+
+- **확정 지급과 환불** — 양측이 동일한 보고서 버전을 승인하면 지급액이 확정됩니다. 이후 기한이 지나도 누구나 약정된 지급을 실행할 수 있습니다. 용선자는 양측이 취소에 합의했거나 독립 절차에서 지급 의무 없음이 결정된 건만 환불받습니다.
+- **분쟁과 보고서** — 결과 확정 전 이의를 제기할 수 있습니다. 수정 보고서의 새 버전은 새로운 양측 승인을 요구합니다. 노트 원문은 당사자끼리 JSON 파일로 공유하고 프로그램은 버전과 해시를 기록합니다.
+- **무응답과 대체 절차** — 보고서 누락, 승인 무응답, 장기 분쟁은 약정한 기한부터 독립 판단으로 이관할 수 있습니다. 1차 판단 기간이 지나면 사전에 정한 대체 판단자가 담당합니다. 검증자가 보완하지 못하면 대체 검증자가 독립 절차에서 자료를 제출할 수 있습니다. 모든 지정 주체가 응답하지 않으면 예치금은 보호 상태에 머뭅니다. 실제 거래에는 사건을 인수할 외부 절차가 필요합니다.
+- **범위** — 부분 지급은 후속 단계입니다. 시험 토큰으로 프로그램 동작을 검증했으며 실제 해운계약의 법적 효력과 상용 결제는 검증되지 않았습니다.
 
 항차 개요의 **View completed demo**를 누르면 지갑 연결 없이 [완료된 정산 데모](http://127.0.0.1:3001/demo)를 열 수 있습니다. 정산 전후의 모의 달러 금액과 Devnet 테스트 토큰 지급 내역이 함께 표시됩니다. Devnet 조회에 실패하면 로컬 LiteSVM에서 실행한 정산 영수증을 표시합니다. [공개 Devnet 정산 거래](https://explorer.solana.com/tx/5PTsXh28JXz643uE4tZhUJRVGfW3u5v39YFNFrozu8SNF932jskZnkQvvaYZSWEu1Uw82mokCrNFwsbMLXgNBUcG?cluster=devnet)
 
@@ -116,6 +127,8 @@ spl-token --url "$devnet" --fee-payer "$deployer" --owner "$deployer" transfer "
 
 다른 공개 데모를 사용하려면 `NEXT_PUBLIC_TIDEDEAL_DEVNET_PROGRAM`에 배포 프로그램 주소, `NEXT_PUBLIC_TIDEDEAL_DEMO_VOYAGE`에 완료 계약 주소, `NEXT_PUBLIC_TIDEDEAL_DEMO_SIGNATURE`에 최종 정산 거래 서명을 설정하세요. 웹 앱을 다시 실행하거나 빌드하면 읽기 전용 데모에서 지정한 계약과 지급 내역을 검증합니다. 기본값은 [TideDeal 공개 데모의 계약과 거래](web/src/lib/devnet-demo.json)입니다.
 
+새 정산 흐름을 Devnet에 열 때는 `tidedeal_v2.so`를 별도 프로그램 ID로 배포하고 `NEXT_PUBLIC_TIDEDEAL_V2_DEVNET_PROGRAM`과 `NEXT_PUBLIC_TIDEDEAL_V2_TEST_MINT`를 설정하세요. 기존 공개 영수증 설정과 별도로 관리합니다. 배포 전에 해당 프로그램 ID와 IDL의 일치 여부 및 두 정산 흐름을 Devnet에서 확인하세요.
+
 Wallet Standard 호환 브라우저 확장 지갑에서 테스트 네트워크를 켜고 선주, 용선자, 검증자의 주소가 각각 다른지 확인하세요. **Copy link**로 각 브라우저 프로필에서 같은 계약을 엽니다. 초안 생성자가 **Download terms**로 약정 JSON을 세 역할에 공유합니다. 검증자는 약정 파일을 가져와 대조한 뒤 결과를 제출하고 **Download report**로 검증 보고서 JSON을 당사자에게 전달합니다. 두 당사자는 원본 약정과 보고서를 가져와 계약 조건·항차 기준·정산 금액이 일치할 때 승인합니다. **View transaction**은 Devnet Solana Explorer를 엽니다. 초기 데모의 요약문 전용 TXT 보고서에는 금액 검증에 필요한 필드가 없으므로 추가 승인이 필요한 계약은 새 약정으로 진행하세요. [Solana 클러스터 안내](https://solana.com/developers/docs/references/clusters)
 
 ## 4. GitHub와 Vercel 배포
@@ -126,7 +139,7 @@ Wallet Standard 호환 브라우저 확장 지갑에서 테스트 네트워크�
 
 ## 현재 범위
 
-- 입항 시각과 비용은 가상 자료입니다. 지도 지형은 [Natural Earth 1:110m Land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/)를 사용합니다.
+- 항차 개요는 부산항만공사 입출항 신고 기록 한 건을 표시합니다. 항로, 연료비, 체선료와 정산 금액은 모의 가정에 따릅니다. 지도 지형은 [Natural Earth 1:110m Land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/)를 사용합니다.
 - 정산 방향은 용선자에서 선주로 제한합니다. 원문은 브라우저와 당사자 간 파일로 관리하고, 온체인에는 해시와 정산 상태를 저장합니다.
 - 로컬 테스트와 Devnet 정산 거래를 검증했으며, Vercel 공개 데모에서 정산 결과와 Explorer 영수증을 볼 수 있습니다.
 - 잠금 파일의 Anchor·Solana 호환 의존성에는 `npm audit`가 보고하는 전이 의존성 보안 항목이 있습니다. 해커톤 테스트 네트워크만 대상으로 합니다.

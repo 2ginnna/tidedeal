@@ -15,5 +15,7 @@ cargo build-sbf --no-rustup-override --skip-tools-install --tools-version v1.57 
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 New-Item -ItemType Directory -Path 'target/idl' -Force | Out-Null
-anchor idl build -p tidedeal -o target/idl/tidedeal.json -- --locked
-exit $LASTEXITCODE
+foreach ($program in @('tidedeal', 'tidedeal_v2')) {
+    anchor idl build -p $program -o "target/idl/$program.json" -- --locked
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}

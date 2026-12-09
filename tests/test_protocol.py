@@ -35,10 +35,13 @@ def ata(owner, mint):
     return Pubkey.find_program_address([bytes(owner), bytes(TOKEN), bytes(mint)], ASSOCIATED)[0]
 
 
-class SettlementTests(unittest.TestCase):
+class LiteSettlementFixture(unittest.TestCase):
+    program_id = PROGRAM
+    binary = BINARY
+
     def setUp(self):
         self.svm = LiteSVM()
-        self.svm.add_program_from_file(PROGRAM, BINARY)
+        self.svm.add_program_from_file(self.program_id, self.binary)
         self.set_time(100)
         self.shipowner, self.charterer, self.verifier, self.fee_owner, self.stranger = (
             Keypair() for _ in range(5)
@@ -57,8 +60,8 @@ class SettlementTests(unittest.TestCase):
         self.voyage_id = b"TIDEDEAL-TEST-01"
         self.voyage = Pubkey.find_program_address([
             b"voyage", bytes(self.shipowner.pubkey()), self.voyage_id,
-        ], PROGRAM)[0]
-        self.vault = Pubkey.find_program_address([b"vault", bytes(self.voyage)], PROGRAM)[0]
+        ], self.program_id)[0]
+        self.vault = Pubkey.find_program_address([b"vault", bytes(self.voyage)], self.program_id)[0]
 
     def assert_success(self, result):
         if isinstance(result, FailedTransactionMetadata):
@@ -101,6 +104,13 @@ class SettlementTests(unittest.TestCase):
         ]))
         return address
 
+    def balances(self):
+        return tuple(TokenAccount.from_bytes(self.svm.get_account(key).data).amount for key in (
+            self.owner_ata, self.fee_ata, self.charterer_ata,
+        ))
+
+
+class SettlementTests(LiteSettlementFixture):
     def create(self, *, cap=5_000, owner_min=1):
         data = b"".join([self.voyage_id, TERMS, bytes(self.charterer.pubkey()),
             bytes(self.verifier.pubkey()), bytes(self.fee_owner.pubkey()),
@@ -148,11 +158,6 @@ class SettlementTests(unittest.TestCase):
         if name == "settle":
             accounts.extend([account(owner_ata or self.owner_ata, True), account(self.fee_ata, True)])
         return self.send(signer, program_instruction(name, accounts), error=error)
-
-    def balances(self):
-        return tuple(TokenAccount.from_bytes(self.svm.get_account(key).data).amount for key in (
-            self.owner_ata, self.fee_ata, self.charterer_ata,
-        ))
 
     def test_full_settlement_and_duplicate_payout(self):
         self.fund_agreed_deal()

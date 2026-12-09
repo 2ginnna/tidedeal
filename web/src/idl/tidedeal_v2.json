@@ -1,0 +1,1176 @@
+{
+  "address": "5V9oKAvtKGD5wioD4b1HZchxe74zUej5Jo4CwC4BQFNQ",
+  "metadata": {
+    "name": "tidedeal_v2",
+    "version": "0.1.0",
+    "spec": "0.1.0"
+  },
+  "instructions": [
+    {
+      "name": "accept_outcome",
+      "discriminator": [
+        71,
+        230,
+        130,
+        47,
+        215,
+        127,
+        201,
+        95
+      ],
+      "accounts": [
+        {
+          "name": "party",
+          "signer": true
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "version",
+          "type": "u32"
+        },
+        {
+          "name": "hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "accept_refund",
+      "discriminator": [
+        161,
+        88,
+        231,
+        75,
+        236,
+        88,
+        192,
+        105
+      ],
+      "accounts": [
+        {
+          "name": "party",
+          "signer": true
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "version",
+          "type": "u32"
+        },
+        {
+          "name": "hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "accept_terms",
+      "discriminator": [
+        247,
+        234,
+        68,
+        210,
+        107,
+        82,
+        186,
+        229
+      ],
+      "accounts": [
+        {
+          "name": "party",
+          "signer": true
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "create_voyage",
+      "discriminator": [
+        115,
+        68,
+        203,
+        6,
+        146,
+        206,
+        253,
+        176
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "Terms"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "dispute",
+      "discriminator": [
+        216,
+        92,
+        128,
+        146,
+        202,
+        85,
+        135,
+        73
+      ],
+      "accounts": [
+        {
+          "name": "party",
+          "signer": true
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "version",
+          "type": "u32"
+        },
+        {
+          "name": "hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "reason",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "escalate",
+      "discriminator": [
+        123,
+        99,
+        100,
+        10,
+        66,
+        238,
+        154,
+        23
+      ],
+      "accounts": [
+        {
+          "name": "actor",
+          "signer": true
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "fund",
+      "discriminator": [
+        218,
+        188,
+        111,
+        221,
+        152,
+        113,
+        174,
+        7
+      ],
+      "accounts": [
+        {
+          "name": "charterer",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "voyage"
+          ]
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "voyage"
+          ]
+        },
+        {
+          "name": "source",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "voyage"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "refund",
+      "discriminator": [
+        2,
+        96,
+        183,
+        251,
+        63,
+        208,
+        46,
+        46
+      ],
+      "accounts": [
+        {
+          "name": "voyage",
+          "writable": true
+        },
+        {
+          "name": "charterer",
+          "writable": true,
+          "relations": [
+            "voyage"
+          ]
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "voyage"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "voyage"
+              }
+            ]
+          }
+        },
+        {
+          "name": "refund_destination",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "resolve",
+      "discriminator": [
+        246,
+        150,
+        236,
+        206,
+        108,
+        63,
+        58,
+        10
+      ],
+      "accounts": [
+        {
+          "name": "actor",
+          "signer": true
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "decision",
+          "type": {
+            "defined": {
+              "name": "Decision"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "settle",
+      "discriminator": [
+        175,
+        42,
+        185,
+        87,
+        144,
+        131,
+        102,
+        212
+      ],
+      "accounts": [
+        {
+          "name": "escrow",
+          "accounts": [
+            {
+              "name": "voyage",
+              "writable": true
+            },
+            {
+              "name": "charterer",
+              "writable": true,
+              "relations": [
+                "voyage"
+              ]
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "voyage"
+              ]
+            },
+            {
+              "name": "vault",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      118,
+                      97,
+                      117,
+                      108,
+                      116
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "voyage"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "refund_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "owner_destination",
+          "writable": true
+        },
+        {
+          "name": "fee_destination",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "submit_report",
+      "discriminator": [
+        27,
+        178,
+        64,
+        9,
+        20,
+        46,
+        250,
+        14
+      ],
+      "accounts": [
+        {
+          "name": "actor",
+          "signer": true
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "report",
+          "type": {
+            "defined": {
+              "name": "Report"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Voyage",
+      "discriminator": [
+        96,
+        197,
+        249,
+        36,
+        114,
+        128,
+        217,
+        109
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "DisputeOpened",
+      "discriminator": [
+        239,
+        222,
+        102,
+        235,
+        193,
+        85,
+        1,
+        214
+      ]
+    },
+    {
+      "name": "ReportSubmitted",
+      "discriminator": [
+        30,
+        14,
+        109,
+        53,
+        161,
+        40,
+        129,
+        244
+      ]
+    },
+    {
+      "name": "ResolutionRecorded",
+      "discriminator": [
+        10,
+        118,
+        22,
+        250,
+        222,
+        253,
+        20,
+        4
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidRoles",
+      "msg": "Use distinct, nonzero participant addresses."
+    },
+    {
+      "code": 6001,
+      "name": "InvalidDeadlines",
+      "msg": "The deadlines do not allow the agreed review and resolution windows."
+    },
+    {
+      "code": 6002,
+      "name": "InvalidTerms",
+      "msg": "The agreement terms are invalid."
+    },
+    {
+      "code": 6003,
+      "name": "InvalidEvidence",
+      "msg": "The report, terms, or decision digest is invalid."
+    },
+    {
+      "code": 6004,
+      "name": "InvalidStatus",
+      "msg": "The action is unavailable in the current state."
+    },
+    {
+      "code": 6005,
+      "name": "DeadlinePassed",
+      "msg": "The deadline for this action has passed."
+    },
+    {
+      "code": 6006,
+      "name": "ResolutionTooEarly",
+      "msg": "The independent resolution window has not started."
+    },
+    {
+      "code": 6007,
+      "name": "UnauthorizedParty",
+      "msg": "The signer is not a party to this voyage."
+    },
+    {
+      "code": 6008,
+      "name": "UnauthorizedVerifier",
+      "msg": "The signer is not the designated verifier for this step."
+    },
+    {
+      "code": 6009,
+      "name": "UnauthorizedArbitrator",
+      "msg": "The signer is not the active independent decision maker."
+    },
+    {
+      "code": 6010,
+      "name": "StaleReport",
+      "msg": "The reference is not for the current report version."
+    },
+    {
+      "code": 6011,
+      "name": "AlreadyApproved",
+      "msg": "The signer has already acted on this version."
+    },
+    {
+      "code": 6012,
+      "name": "InvalidTokenAccount",
+      "msg": "The token account does not match the agreement."
+    },
+    {
+      "code": 6013,
+      "name": "InsufficientEscrow",
+      "msg": "The escrow cannot cover the locked amounts."
+    },
+    {
+      "code": 6014,
+      "name": "NoSharedGain",
+      "msg": "There is no positive shared gain."
+    },
+    {
+      "code": 6015,
+      "name": "BelowMinimumGain",
+      "msg": "The result is below a party's agreed minimum gain."
+    },
+    {
+      "code": 6016,
+      "name": "UnsupportedPayoutDirection",
+      "msg": "The result requires the reverse payment direction."
+    },
+    {
+      "code": 6017,
+      "name": "PayoutAboveCap",
+      "msg": "Compensation plus the fee exceeds the agreed deposit."
+    }
+  ],
+  "types": [
+    {
+      "name": "Decision",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u32"
+          },
+          {
+            "name": "report_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "digest",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "outcome",
+            "type": {
+              "defined": {
+                "name": "Resolution"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "DisputeOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "voyage",
+            "type": "pubkey"
+          },
+          {
+            "name": "version",
+            "type": "u32"
+          },
+          {
+            "name": "report_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "reason",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "by",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Report",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u32"
+          },
+          {
+            "name": "digest",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "owner_before",
+            "type": "i64"
+          },
+          {
+            "name": "charterer_before",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReportSubmitted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "voyage",
+            "type": "pubkey"
+          },
+          {
+            "name": "version",
+            "type": "u32"
+          },
+          {
+            "name": "digest",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "verifier",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Resolution",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Pay",
+            "fields": [
+              {
+                "name": "owner_before",
+                "type": "i64"
+              },
+              {
+                "name": "charterer_before",
+                "type": "i64"
+              }
+            ]
+          },
+          {
+            "name": "Refund"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ResolutionRecorded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "voyage",
+            "type": "pubkey"
+          },
+          {
+            "name": "version",
+            "type": "u32"
+          },
+          {
+            "name": "digest",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "by",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Status",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Draft"
+          },
+          {
+            "name": "Signed"
+          },
+          {
+            "name": "Funded"
+          },
+          {
+            "name": "Review"
+          },
+          {
+            "name": "Disputed"
+          },
+          {
+            "name": "Resolution"
+          },
+          {
+            "name": "Payable"
+          },
+          {
+            "name": "Refundable"
+          },
+          {
+            "name": "Settled"
+          },
+          {
+            "name": "Refunded"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Terms",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "voyage_id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "terms_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "charterer",
+            "type": "pubkey"
+          },
+          {
+            "name": "verifier",
+            "type": "pubkey"
+          },
+          {
+            "name": "backup_verifier",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbitrator",
+            "type": "pubkey"
+          },
+          {
+            "name": "backup_arbitrator",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "report_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "review_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "resolution_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "primary_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "deposit_cap",
+            "type": "u64"
+          },
+          {
+            "name": "fee_cap",
+            "type": "u64"
+          },
+          {
+            "name": "owner_min",
+            "type": "u64"
+          },
+          {
+            "name": "charterer_min",
+            "type": "u64"
+          },
+          {
+            "name": "owner_share_bps",
+            "type": "u16"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Voyage",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "charterer",
+            "type": "pubkey"
+          },
+          {
+            "name": "verifier",
+            "type": "pubkey"
+          },
+          {
+            "name": "backup_verifier",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbitrator",
+            "type": "pubkey"
+          },
+          {
+            "name": "backup_arbitrator",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": {
+              "array": [
+                "u8",
+                16
+              ]
+            }
+          },
+          {
+            "name": "terms_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "report_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "review_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "resolution_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "primary_seconds",
+            "type": "u32"
+          },
+          {
+            "name": "deposit_cap",
+            "type": "u64"
+          },
+          {
+            "name": "fee_cap",
+            "type": "u64"
+          },
+          {
+            "name": "owner_min",
+            "type": "u64"
+          },
+          {
+            "name": "charterer_min",
+            "type": "u64"
+          },
+          {
+            "name": "owner_share_bps",
+            "type": "u16"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "Status"
+              }
+            }
+          },
+          {
+            "name": "terms_approvals",
+            "type": "u8"
+          },
+          {
+            "name": "outcome_approvals",
+            "type": "u8"
+          },
+          {
+            "name": "refund_approvals",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "report_version",
+            "type": "u32"
+          },
+          {
+            "name": "report_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "reviewer",
+            "type": "pubkey"
+          },
+          {
+            "name": "review_deadline",
+            "type": "i64"
+          },
+          {
+            "name": "dispute_version",
+            "type": "u32"
+          },
+          {
+            "name": "dispute_report_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "dispute_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "fallback_at",
+            "type": "i64"
+          },
+          {
+            "name": "decision_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "decision_by",
+            "type": "pubkey"
+          },
+          {
+            "name": "report_owner_before",
+            "type": "i64"
+          },
+          {
+            "name": "report_charterer_before",
+            "type": "i64"
+          },
+          {
+            "name": "owner_before",
+            "type": "i64"
+          },
+          {
+            "name": "charterer_before",
+            "type": "i64"
+          },
+          {
+            "name": "compensation",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ]
+}

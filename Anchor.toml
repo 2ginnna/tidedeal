@@ -4,9 +4,11 @@ solana_version = "4.1.2"
 
 [programs.localnet]
 tidedeal = "EkeRfd8JPtDfDoP7bKSVtDFRSnU5LDapVtoh9NMzRaxs"
+tidedeal_v2 = "5V9oKAvtKGD5wioD4b1HZchxe74zUej5Jo4CwC4BQFNQ"
 
 [programs.devnet]
 tidedeal = "EkeRfd8JPtDfDoP7bKSVtDFRSnU5LDapVtoh9NMzRaxs"
+tidedeal_v2 = "5V9oKAvtKGD5wioD4b1HZchxe74zUej5Jo4CwC4BQFNQ"
 
 [provider]
 cluster = "Localnet"

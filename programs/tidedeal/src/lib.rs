@@ -4,6 +4,10 @@ use anchor_lang::prelude::*;
 use anchor_spl::associated_token::get_associated_token_address;
 use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount, TransferChecked};
 
+mod settlement {
+    include!("../../settlement.rs");
+}
+
 declare_id!("EkeRfd8JPtDfDoP7bKSVtDFRSnU5LDapVtoh9NMzRaxs");
 
 const BOTH_PARTIES: u8 = 3;
@@ -107,7 +111,8 @@ pub mod tidedeal {
         voyage.before_deadline()?;
         require!(voyage.status == Status::Funded, DealError::InvalidStatus);
         require!(args.evidence_hash != [0; 32], DealError::InvalidEvidence);
-        let (compensation, fee) = voyage.calculate(&args)?;
+        let (compensation, fee) =
+            settlement::calculate(voyage, args.owner_before, args.charterer_before)?;
         voyage.evidence_hash = args.evidence_hash;
         voyage.owner_before = args.owner_before;
         voyage.charterer_before = args.charterer_before;
@@ -392,27 +397,6 @@ impl Voyage {
             &self.id,
             core::slice::from_ref(&self.bump),
         ]
-    }
-
-    fn calculate(&self, outcome: &Outcome) -> Result<(u64, u64)> {
-        // i128 covers the sum of two i64 inputs and basis-point products without overflow.
-        let shared_gain = i128::from(outcome.owner_before) + i128::from(outcome.charterer_before);
-        require!(shared_gain > 0, DealError::NoSharedGain);
-        let fee = (shared_gain * i128::from(self.fee_bps) / BPS).min(i128::from(self.fee_cap));
-        let owner_net = (shared_gain - fee) * i128::from(self.owner_share_bps) / BPS;
-        let charterer_net = shared_gain - fee - owner_net;
-        require!(
-            owner_net >= i128::from(self.owner_min)
-                && charterer_net >= i128::from(self.charterer_min),
-            DealError::BelowMinimumGain
-        );
-        let compensation = owner_net - i128::from(outcome.owner_before);
-        require!(compensation >= 0, DealError::UnsupportedPayoutDirection);
-        require!(
-            compensation + fee <= i128::from(self.deposit_cap),
-            DealError::PayoutAboveCap
-        );
-        Ok((compensation as u64, fee as u64))
     }
 }
 

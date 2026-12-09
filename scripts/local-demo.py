@@ -24,6 +24,7 @@ from solders.transaction import Transaction, VersionedTransaction
 from solders.transaction_metadata import FailedTransactionMetadata, TransactionMetadata
 
 PROGRAM = Pubkey.from_string("EkeRfd8JPtDfDoP7bKSVtDFRSnU5LDapVtoh9NMzRaxs")
+V2_PROGRAM = Pubkey.from_string("5V9oKAvtKGD5wioD4b1HZchxe74zUej5Jo4CwC4BQFNQ")
 GENESIS_HASH = str(Hash.hash(b"TideDeal local LiteSVM demo v1"))
 ATA = Pubkey.from_string("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL")
 BINARY = Path(__file__).resolve().parents[1] / "target" / "deploy" / "tidedeal.so"
@@ -116,6 +117,9 @@ class Demo:
     def __init__(self):
         self.svm = LiteSVM().with_sigverify(True)
         self.svm.add_program_from_file(PROGRAM, BINARY)
+        v2_binary = BINARY.with_name("tidedeal_v2.so")
+        if v2_binary.is_file():
+            self.svm.add_program_from_file(V2_PROGRAM, v2_binary)
         self.admin = Keypair()
         self.mint = Keypair()
         self.receipts = {}
@@ -138,11 +142,11 @@ class Demo:
 
     def prepare_wallets(self, addresses):
         roles = [Pubkey.from_string(address) for address in addresses]
-        if len(roles) != 4 or len(set(roles)) != 4 or not all(key.is_on_curve() for key in roles):
-            raise RpcError(-32602, "Provide four distinct wallet addresses")
+        if len(roles) not in (4, 7) or len(set(roles)) != len(roles) or not all(key.is_on_curve() for key in roles):
+            raise RpcError(-32602, "Provide four v1 or seven v2 distinct wallet addresses")
         if roles[1] in self.funded_charterers:
             return str(self.mint.pubkey())
-        for role in roles[:3]:
+        for role in (*roles[:3], *roles[4:]):
             result = self.svm.airdrop(role, 1_000_000_000)
             if isinstance(result, FailedTransactionMetadata):
                 raise RpcError(-32002, str(result.err()), {"logs": result.meta().logs()})

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ConnectionProvider, WalletProvider, useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey, Transaction, type TransactionInstruction } from "@solana/web3.js";
 import { Anchor, ArrowDownToLine, ArrowRight, ArrowUpRight, Check, ChevronRight, CircleAlert, ClipboardList, FileCheck2, FileText,
-  Landmark, Layers2, Link2, LockKeyhole, Radar, RefreshCw, Scale, ShieldCheck, Wallet, Waves, X } from "lucide-react";
+  Landmark, Layers2, Link2, LockKeyhole, Radar, RefreshCw, Scale, ShieldCheck, Wallet, Waves } from "lucide-react";
+import { WalletControl } from "@/components/wallet-control";
 import { LanguageButton, useAppLanguage } from "@/components/language";
 import { EscrowPayout, SettlementComparison, type EscrowDistribution } from "@/components/settlement-details";
 import { Button } from "@/components/ui/button";
@@ -56,37 +57,6 @@ function draftQuote(deposit: string, ownerBefore: number, chartererBefore: numbe
   } catch {
     return { issue: "Enter a valid escrow cap in test tokens." };
   }
-}
-
-function WalletControl({ language, networkName, t }: { language: Language; networkName: string; t: Translate }) {
-  const { publicKey, wallet, wallets, select, connect, disconnect, connecting } = useWallet();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [chosen, setChosen] = useState<string>();
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!chosen || chosen !== wallet?.adapter.name) return;
-    void connect().then(() => dialog.current?.close()).catch((err) => setError(readableError(err)))
-      .finally(() => setChosen(undefined));
-  }, [chosen, connect, wallet]);
-
-  return <>
-    <Button variant={publicKey ? "outline" : "primary"} className="wallet-button" onClick={() => dialog.current?.showModal()}>
-      <Wallet size={16} /> <span>{publicKey ? shortKey(publicKey.toBase58()) : t("Connect wallet")}</span>
-    </Button>
-    <dialog className="wallet-dialog panel" ref={dialog}>
-      <div className="panel-head"><div><h2>{t(publicKey ? "Connected wallet" : "Connect a wallet")}</h2><p>{t("Transactions use {network} test assets.", { network: networkName })}</p></div>
-        <Button type="button" variant="ghost" size="icon" aria-label={t("Close wallet dialog")} onClick={() => dialog.current?.close()}><X size={18} /></Button></div>
-      <div className="dialog-body">
-        {publicKey ? <><code className="wrap-key">{publicKey.toBase58()}</code><Button variant="outline" onClick={() => void disconnect().then(() => dialog.current?.close()).catch((err) => setError(readableError(err)))}>{t("Disconnect wallet")}</Button></>
-          : wallets.length ? wallets.map(({ adapter, readyState }) => <Button key={adapter.name} variant="outline" disabled={connecting || chosen !== undefined} onClick={() => {
-            setError(""); select(adapter.name); setChosen(adapter.name);
-          }}><span>{adapter.name}</span><span className="muted">{t(readyState)}</span></Button>)
-            : <><p>{t("No browser wallet detected. Install a Solana Wallet Standard extension and reopen TideDeal.")}</p><Button asChild variant="outline"><a href="https://phantom.com/download" target="_blank" rel="noreferrer">{t("Get Phantom")} <ArrowUpRight size={14} /></a></Button></>}
-        {error && <p className="notice error" role="alert">{displayError(language, error)}</p>}
-      </div>
-    </dialog>
-  </>;
 }
 
 function FormField({ label, children }: { label: string; children: ReactNode }) {
@@ -444,6 +414,7 @@ function Operations() {
           <h1>{t("Voyage overview")}</h1><p>{t(PORT_CALL.origin)}<ArrowRight size={15} />{t(PORT_CALL.destination)}</p></div>
           <div className="hero-actions">
             <Button asChild className="hero-button"><Link href="/demo" target="_blank" rel="noreferrer">{t("View completed demo")} <ArrowUpRight size={16} /></Link></Button>
+            <Button asChild variant="outline" className="hero-button"><Link href="/v2">{t("Protected settlement demo")} <ArrowRight size={16} /></Link></Button>
             <Button asChild variant="outline" className="hero-button"><a href="#contract" onClick={() => setActiveNav("contract")}>{t("Open simulated contract")} <ArrowRight size={16} /></a></Button>
           </div>
         </div>
