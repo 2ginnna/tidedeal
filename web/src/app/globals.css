@@ -77,6 +77,8 @@ input, textarea { color: var(--foreground); }
 .hero h1 { margin: 7px 0 4px; font-size: clamp(31px, 3.2vw, 45px); line-height: 1.11; letter-spacing: -.052em; font-weight: 690; }
 .hero p { display: flex; flex-wrap: wrap; align-items: center; margin: 0; gap: 8px; color: #a8bfd0; font-size: 14px; }
 .hero p svg, .hero-divider { color: #7b99ae; }
+.hero .hero-description { margin-top: 8px; }
+.hero-actions { display: flex; flex-wrap: wrap; flex-shrink: 0; justify-content: flex-end; gap: 8px; }
 .hero-button { margin-bottom: 2px; }
 
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 15px; }
@@ -132,6 +134,8 @@ input, textarea { color: var(--foreground); }
 .status-pill.settled { color: #8ceedd; border-color: #468478; }
 .status-pill.disputed, .error-text { color: #ffb6bc; }
 .workflow { padding: 1px 17px 15px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.contract-next { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0 17px 10px; color: #c9dbe6; font-size: 12px; }
+.contract-next strong { color: #8ceedd; }
 .workflow-step { display: flex; position: relative; gap: 8px; align-items: center; min-width: 0; background: #12202e; border-block: 1px solid #263948; padding: 8px 13px; color: #a7baca; font-size: 12px; }
 .workflow-step:first-child { border-left: 1px solid #263948; border-radius: 6px 0 0 6px; }
 .workflow-step:last-child { border-right: 1px solid #263948; border-radius: 0 6px 6px 0; }
@@ -182,12 +186,24 @@ textarea { min-height: 72px; resize: vertical; }
 .verified-text { color: #87e8d9; }
 .outcome-form { width: 100%; display: grid; justify-items: start; gap: 6px; }
 .outcome-form > .field, .outcome-form > .form-grid { width: 100%; }
-.settlement-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 17px 12px; gap: 7px; }
+.settlement-detail { padding: 0 17px 14px; min-width: 0; }
+.settlement-detail h3 { margin: 0 0 7px; font-size: 13px; }
+.settlement-detail p { margin: 0 0 8px; font-size: 11px; }
+.settlement-comparison { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+.settlement-comparison th, .settlement-comparison td { border-bottom: 1px solid var(--border); padding: 8px; }
+.settlement-comparison thead th { color: #9eb4c3; font-weight: 500; }
+.settlement-comparison td { font-family: var(--mono); overflow-wrap: anywhere; }
+.settlement-comparison td:last-child { color: #8ceedd; }
+.settlement-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; gap: 7px; }
 .settlement-values > div { min-width: 0; padding: 9px; border-radius: 5px; border: 1px solid var(--border); background: #111f2e; }
-.settlement-values span { color: #9eb4c3; display: block; font-size: 11px; margin-bottom: 3px; }
-.settlement-values strong { font: 14px var(--mono); overflow-wrap: anywhere; }
+.settlement-values dt { color: #9eb4c3; font-size: 11px; margin-bottom: 3px; }
+.settlement-values dd { margin: 0; font: 14px var(--mono); overflow-wrap: anywhere; }
 .evidence-note { margin: 0 17px 10px; color: #a6bccc; font-size: 11px; }
 .receipt { padding: 10px 17px; min-height: 43px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--border); color: #9fb6c6; font-size: 11px; }
+.demo-page .main-content { max-width: 1080px; padding-bottom: 24px; }
+.demo-brand, .demo-receipt > span { display: inline-flex; align-items: center; gap: 7px; }
+.demo-brand { color: #dce9f0; font-size: 17px; font-weight: 700; }
+.demo-brand svg, .demo-receipt > span svg { color: #8ceedd; }
 .main-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 1px 1px 17px; color: #90a9b9; font-size: 11px; }
 .wallet-dialog { width: min(430px, calc(100% - 24px)); margin: auto; color: var(--foreground); }
 .wallet-dialog::backdrop { background: #050c15cc; }
@@ -225,9 +241,10 @@ textarea { min-height: 72px; resize: vertical; }
   .sidebar { padding-inline: 12px; }
   .sidebar-nav a { padding: 6px; }
   .sidebar-nav a svg, .breadcrumbs > :not(strong), .cluster-pill { display: none; }
-  .top-actions { gap: 6px; }
+  .top-actions { gap: 6px; min-width: 0; }
   .wallet-button { height: 34px; }
   .hero { display: grid; justify-content: start; margin-bottom: 15px; }
+  .hero-actions { justify-content: flex-start; }
   .hero-button { justify-self: start; height: 33px; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .metric { padding: 10px; }

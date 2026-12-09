@@ -2,6 +2,12 @@
 
 TideDeal은 가상 항차에서 적시 입항으로 기대되는 연료비 절감을 비교하고, 선주와 용선자가 그 이익을 공유하는 약정을 실행하는 Solana 해커톤 MVP입니다. 브라우저의 모든 항차·연료·비용 데이터는 `SIMULATED VOYAGE`로 표시합니다. 로컬 데모는 서명된 트랜잭션을 LiteSVM에서 실행하며 프로그램과 SPL 잔고를 직접 검증할 수 있습니다.
 
+## 공개 사이트와 데모
+
+- [TideDeal 메인 화면 · Vercel](https://tidedeal.vercel.app)
+- [완료된 정산 데모 · 지갑 연결 없이 보기](https://tidedeal.vercel.app/demo)
+- [정산 거래 영수증 · Solana Devnet Explorer](https://explorer.solana.com/tx/5PTsXh28JXz643uE4tZhUJRVGfW3u5v39YFNFrozu8SNF932jskZnkQvvaYZSWEu1Uw82mokCrNFwsbMLXgNBUcG?cluster=devnet)
+
 ## 1. 프로젝트 준비와 계약 빌드
 
 Node.js 24, Git, Python 3.10 이상을 준비하세요. 저장소를 내려받은 뒤 프로젝트 루트에서 시작합니다.
@@ -50,6 +56,8 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3001
 두 번째 창은 프로젝트 루트에서 시작합니다. Linux, WSL 또는 macOS에서는 활성화한 Python 가상환경에서 런타임을 실행하고, 웹 터미널에서는 `npm.cmd`를 `npm`으로, `$env:이름 = '값'`을 `export 이름='값'`으로 바꿉니다.
 
 [TideDeal 로컬 데모](http://127.0.0.1:3001/#contract)를 여세요. 이 모드의 데모 지갑은 브라우저 탭 메모리에서 생성됩니다. 새로고침하면 키가 사라지며, 로컬 런타임을 재시작하면 기존 계약·토큰·거래 영수증도 사라집니다. 데모 서비스는 `127.0.0.1`에만 열립니다. 포트 8899 또는 3001이 사용 중이면 이 프로젝트가 해당 포트에서 이미 실행 중인지 먼저 확인하세요.
+
+항차 개요의 **View completed demo**를 누르면 지갑 연결 없이 [완료된 정산 데모](http://127.0.0.1:3001/demo)를 열 수 있습니다. 정산 전후의 모의 달러 금액과 Devnet 테스트 토큰 지급 내역이 함께 표시됩니다. Devnet 조회에 실패하면 로컬 LiteSVM에서 실행한 정산 영수증을 표시합니다. [공개 Devnet 정산 거래](https://explorer.solana.com/tx/5PTsXh28JXz643uE4tZhUJRVGfW3u5v39YFNFrozu8SNF932jskZnkQvvaYZSWEu1Uw82mokCrNFwsbMLXgNBUcG?cluster=devnet)
 
 1. `Baseline anchorage wait`를 12h에 두세요. 연료비 절감 `$12,000`, 공동 순편익 `$10,000`이 표시됩니다.
 2. **Prepare local demo wallets → Create draft → Sign terms**를 누릅니다. 선주가 초안을 만들고 동의합니다.
@@ -106,17 +114,19 @@ spl-token --url "$devnet" --fee-payer "$deployer" --owner "$deployer" transfer "
 
 `web/.env.example`을 `web/.env.local`로 복사하세요. `NEXT_PUBLIC_TIDEDEAL_CLUSTER=devnet`, `NEXT_PUBLIC_TIDEDEAL_RPC=https://api.devnet.solana.com`, `NEXT_PUBLIC_TIDEDEAL_TEST_MINT=<TEST_MINT>`를 설정합니다. `NEXT_PUBLIC_TIDEDEAL_FEE_RECIPIENT`에는 수수료 수취용 별도의 테스트 지갑 공개 주소를 지정할 수 있습니다. `localnet` 환경변수를 설정했던 창은 닫고 새 창에서 `npm.cmd run dev`로 실행하세요.
 
+다른 공개 데모를 사용하려면 `NEXT_PUBLIC_TIDEDEAL_DEVNET_PROGRAM`에 배포 프로그램 주소, `NEXT_PUBLIC_TIDEDEAL_DEMO_VOYAGE`에 완료 계약 주소, `NEXT_PUBLIC_TIDEDEAL_DEMO_SIGNATURE`에 최종 정산 거래 서명을 설정하세요. 웹 앱을 다시 실행하거나 빌드하면 읽기 전용 데모에서 지정한 계약과 지급 내역을 검증합니다. 기본값은 [TideDeal 공개 데모의 계약과 거래](web/src/lib/devnet-demo.json)입니다.
+
 Wallet Standard 호환 브라우저 확장 지갑에서 테스트 네트워크를 켜고 선주, 용선자, 검증자의 주소가 각각 다른지 확인하세요. **Copy link**로 각 브라우저 프로필에서 같은 계약을 엽니다. 초안 생성자가 **Download terms**로 약정 JSON을 세 역할에 공유합니다. 검증자는 약정 파일을 가져와 대조한 뒤 결과를 제출하고 **Download report**로 검증 보고서 JSON을 당사자에게 전달합니다. 두 당사자는 원본 약정과 보고서를 가져와 계약 조건·항차 기준·정산 금액이 일치할 때 승인합니다. **View transaction**은 Devnet Solana Explorer를 엽니다. 초기 데모의 요약문 전용 TXT 보고서에는 금액 검증에 필요한 필드가 없으므로 추가 승인이 필요한 계약은 새 약정으로 진행하세요. [Solana 클러스터 안내](https://solana.com/developers/docs/references/clusters)
 
-## 4. GitHub와 Vercel Preview
+## 4. GitHub와 Vercel 배포
 
 `.env.local`, 배포 키, 빌드 결과는 `.gitignore`에 등록되어 있습니다. 커밋 전에 `git diff --cached --name-only`로 포함된 파일을 확인하세요.
 
-GitHub `Actions`에서 `Verify TideDeal`이 통과했는지 확인합니다. Vercel에서 **Add New → Project**로 저장소를 가져오고 **Root Directory**에 `web`, **Node.js Version**에 `24.x`를 설정하세요. Preview 환경에 위 Devnet 설정의 공개 값만 추가합니다. 기본 브랜치 배포 설정을 확인하고 Preview에서 지갑 연결 및 Explorer를 재검증합니다. Devnet 프로그램이 배포되기 전에는 앱이 분석 화면과 RPC 상태를 표시하며 서명 버튼을 비활성화합니다. [Vercel GitHub 연동](https://vercel.com/docs/git/vercel-for-github)
+공개 사이트는 `web/`을 Vercel에 배포합니다. GitHub `Actions`에서 `Verify TideDeal` 결과를 볼 수 있습니다. 별도 Vercel 프로젝트를 GitHub에 연결할 때는 **Root Directory**를 `web`, **Node.js Version**을 `24.x`로 설정하세요. [Vercel GitHub 연동](https://vercel.com/docs/git/vercel-for-github)
 
 ## 현재 범위
 
 - 입항 시각과 비용은 가상 자료입니다. 지도 지형은 [Natural Earth 1:110m Land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/)를 사용합니다.
 - 정산 방향은 용선자에서 선주로 제한합니다. 원문은 브라우저와 당사자 간 파일로 관리하고, 온체인에는 해시와 정산 상태를 저장합니다.
-- 로컬 테스트와 브라우저 데모를 우선 검증했습니다. Devnet에는 faucet 제한으로 배포하지 못했고, GitHub Actions 원격 실행 및 Vercel 연결은 배포 단계에서 확인해야 합니다.
+- 로컬 테스트와 Devnet 정산 거래를 검증했으며, Vercel 공개 데모에서 정산 결과와 Explorer 영수증을 볼 수 있습니다.
 - 잠금 파일의 Anchor·Solana 호환 의존성에는 `npm audit`가 보고하는 전이 의존성 보안 항목이 있습니다. 해커톤 테스트 네트워크만 대상으로 합니다.

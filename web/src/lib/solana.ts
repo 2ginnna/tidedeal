@@ -1,20 +1,25 @@
-import { AnchorError, BN, BorshInstructionCoder, type Idl, Program } from "@anchor-lang/core";
+import { AnchorError, BN, BorshInstructionCoder, type Idl, Program, utils } from "@anchor-lang/core";
 import { ASSOCIATED_TOKEN_PROGRAM_ID, createAssociatedTokenAccountIdempotentInstruction,
   getAssociatedTokenAddressSync, getMint, TOKEN_PROGRAM_ID } from "@solana/spl-token";
-import { Connection, Keypair, PublicKey, SystemProgram, type TransactionInstruction } from "@solana/web3.js";
+import { Connection, Keypair, PublicKey, SystemProgram, type ParsedInstruction, type PartiallyDecodedInstruction,
+  type TransactionInstruction } from "@solana/web3.js";
 import idl from "@/idl/tidedeal.json";
+import devnetDemo from "@/lib/devnet-demo.json";
 import { buildReport, DEMO_TERMS, demoEconomics, formatBaseUnits, hashDocument, hex, parseUnits, quoteSettlement,
   REFUND_TERMS, type ContractTerms, type OutcomeAmounts, type Scenario } from "@/lib/deal-review";
 
-export const PROGRAM = new PublicKey(idl.address);
 export const CLUSTER = process.env.NEXT_PUBLIC_TIDEDEAL_CLUSTER === "localnet" ? "localnet" : "devnet";
-export const RPC = process.env.NEXT_PUBLIC_TIDEDEAL_RPC || (CLUSTER === "localnet" ? "http://127.0.0.1:8899" : "https://api.devnet.solana.com");
+export const DEVNET_RPC = "https://api.devnet.solana.com";
+export const DEVNET_PROGRAM = process.env.NEXT_PUBLIC_TIDEDEAL_DEVNET_PROGRAM || devnetDemo.program;
+export const PROGRAM = new PublicKey(CLUSTER === "devnet" ? DEVNET_PROGRAM : idl.address);
+export const RPC = process.env.NEXT_PUBLIC_TIDEDEAL_RPC || (CLUSTER === "localnet" ? "http://127.0.0.1:8899" : DEVNET_RPC);
 export const TEST_MINT = process.env.NEXT_PUBLIC_TIDEDEAL_TEST_MINT ?? "";
 export const FEE_RECIPIENT = process.env.NEXT_PUBLIC_TIDEDEAL_FEE_RECIPIENT ?? "";
 export const isLocalEndpoint = (url: string) => /^http:\/\/(127\.0\.0\.1|localhost):\d+\/?$/.test(url);
-export const makeProgram = (connection: Connection) => new Program(idl as Idl, { connection });
+export const makeProgram = (connection: Connection, program = PROGRAM) =>
+  new Program({ ...idl, address: program.toBase58() } as Idl, { connection });
 
-const DEVNET_HASH = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
+export const DEVNET_HASH = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
 const MAINNET_HASH = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 const TESTNET_HASH = "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY";
 const DEMO_HASH = "ArFC4mz3qsuzPn1Q3onaZREKJGJyZ1uaGvpGJSCtFjcU";
@@ -52,7 +57,8 @@ export function explorer(kind: "tx" | "address", value: string, localDemo = fals
 }
 
 export const shortKey = (key: string) => `${key.slice(0, 4)}…${key.slice(-4)}`;
-export const vaultAddress = (voyage: PublicKey) => PublicKey.findProgramAddressSync([new TextEncoder().encode("vault"), voyage.toBytes()], PROGRAM)[0];
+export const vaultAddress = (voyage: PublicKey, program = PROGRAM) =>
+  PublicKey.findProgramAddressSync([new TextEncoder().encode("vault"), voyage.toBytes()], program)[0];
 
 type Status = "draft" | "signed" | "funded" | "attested" | "settled" | "disputed" | "cancelled";
 
@@ -68,10 +74,10 @@ export function statusOf(voyage: Voyage): Status {
   return Object.keys(voyage.status)[0] as Status;
 }
 
-export async function fetchVoyage(connection: Connection, address: PublicKey) {
+export async function fetchVoyage(connection: Connection, address: PublicKey, program = PROGRAM) {
   const info = await connection.getAccountInfo(address, "confirmed");
-  if (!info || !info.owner.equals(PROGRAM)) throw new Error("No TideDeal contract was found at this address on this network.");
-  const voyage = makeProgram(connection).coder.accounts.decode<Voyage>("voyage", info.data);
+  if (!info || !info.owner.equals(program)) throw new Error("No TideDeal contract was found at this address on this network.");
+  const voyage = makeProgram(connection, program).coder.accounts.decode<Voyage>("voyage", info.data);
   const mint = await getMint(connection, voyage.mint, "confirmed", TOKEN_PROGRAM_ID);
   return { voyage, decimals: mint.decimals };
 }
@@ -176,8 +182,17 @@ export async function actionInstructions(connection: Connection, party: PublicKe
   }
 }
 
+const instructionCoder = new BorshInstructionCoder(idl as Idl);
+const receiptOptions = { commitment: "confirmed", maxSupportedTransactionVersion: 0 } as const;
+
+function isFinalAction(instruction: ParsedInstruction | PartiallyDecodedInstruction | undefined, address: PublicKey,
+  action: "settle" | "refund", program: PublicKey) {
+  // Both final instructions place the voyage after the acting party in the IDL.
+  return instruction && "data" in instruction && instruction.programId.equals(program)
+    && instruction.accounts[1]?.equals(address) && instructionCoder.decode(instruction.data, "base58")?.name === action;
+}
+
 export async function findFinalSignature(connection: Connection, address: PublicKey, action: "settle" | "refund", signal: AbortSignal) {
-  const coder = new BorshInstructionCoder(idl as Idl);
   const limit = 20;
   let before: string | undefined;
   while (!signal.aborted) {
@@ -185,18 +200,61 @@ export async function findFinalSignature(connection: Connection, address: Public
     for (const { signature, err } of signatures) {
       if (signal.aborted) return;
       if (err) continue;
-      const transaction = await connection.getParsedTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
+      const transaction = await connection.getParsedTransaction(signature, receiptOptions);
       if (!transaction?.meta || transaction.meta.err) continue;
       const instructions = [...transaction.transaction.message.instructions, ...(transaction.meta.innerInstructions ?? []).flatMap((group) => group.instructions)];
-      // Both final instructions place the voyage after the acting party in the IDL.
-      if (instructions.some((instruction) => "data" in instruction && instruction.programId.equals(PROGRAM)
-          && instruction.accounts[1]?.equals(address) && coder.decode(instruction.data, "base58")?.name === action)) return signature;
+      if (instructions.some((instruction) => isFinalAction(instruction, address, action, PROGRAM))) return signature;
     }
     if (signatures.length < limit) return;
     const next = signatures.at(-1)?.signature;
     if (!next || next === before) return;
     before = next;
   }
+}
+
+function splTransfer(instruction: ParsedInstruction | PartiallyDecodedInstruction) {
+  if (!instruction.programId.equals(TOKEN_PROGRAM_ID)) return;
+  if ("parsed" in instruction) {
+    const { type, info } = instruction.parsed;
+    if (type !== "transferChecked") return;
+    return { source: info.source, mint: info.mint, destination: info.destination, amount: BigInt(info.tokenAmount.amount) };
+  }
+  // LiteSVM returns raw SPL instructions when serving the parsed transaction endpoint.
+  const data = utils.bytes.bs58.decode(instruction.data);
+  if (data.length !== 10 || data[0] !== 12) return;
+  const [source, mint, destination] = instruction.accounts;
+  if (!source || !mint || !destination) return;
+  return { source: source.toBase58(), mint: mint.toBase58(), destination: destination.toBase58(),
+    amount: new DataView(data.buffer, data.byteOffset, data.byteLength).getBigUint64(1, true) };
+}
+
+export async function readSettlementTransfers(connection: Connection, signature: string, address: PublicKey, voyage: Voyage, program = PROGRAM) {
+  if (statusOf(voyage) !== "settled") return;
+  const transaction = await connection.getParsedTransaction(signature, receiptOptions);
+  if (!transaction?.meta || transaction.meta.err) return;
+  const topLevel = transaction.transaction.message.instructions;
+  const groups = transaction.meta.innerInstructions ?? [];
+  const scope = groups.find((group) =>
+    isFinalAction(topLevel[group.index], address, "settle", program)
+      || group.instructions.some((instruction) => isFinalAction(instruction, address, "settle", program)));
+  if (!scope) return;
+  const { owner, charterer, feeRecipient, mint } = voyage;
+  const vault = vaultAddress(address, program).toBase58();
+  const mintAddress = mint.toBase58();
+  const ata = (wallet: PublicKey) => getAssociatedTokenAddressSync(mint, wallet).toBase58();
+  const payouts = new Map([[ata(owner), 0n], [ata(feeRecipient), 0n], [ata(charterer), 0n]]);
+  for (const instruction of scope.instructions) {
+    const transfer = splTransfer(instruction);
+    if (!transfer || transfer.source !== vault || transfer.mint !== mintAddress) continue;
+    const amount = payouts.get(transfer.destination);
+    if (amount !== undefined) payouts.set(transfer.destination, amount + transfer.amount);
+  }
+  const compensation = payouts.get(ata(owner)) ?? 0n;
+  const fee = payouts.get(ata(feeRecipient)) ?? 0n;
+  const refund = payouts.get(ata(charterer)) ?? 0n;
+  if (compensation !== BigInt(voyage.compensation.toString()) || fee !== BigInt(voyage.fee.toString())
+    || compensation + fee + refund < BigInt(voyage.depositCap.toString())) return;
+  return { compensation, fee, refund };
 }
 
 export async function waitForConfirmation(connection: Connection, signature: string, lastValidBlockHeight: number) {

@@ -42,7 +42,7 @@ export const usd = (amount: number) => new Intl.NumberFormat("en-US", {
   style: "currency", currency: "USD", maximumFractionDigits: 0,
 }).format(amount);
 
-export function voyageTime(hours: number) {
-  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+export function voyageTime(hours: number, locale = "en-GB") {
+  return new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
     hourCycle: "h23", timeZone: "UTC" }).format(VOYAGE.departure + hours * 3_600_000);
 }
