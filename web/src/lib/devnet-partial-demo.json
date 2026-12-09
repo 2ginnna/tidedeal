@@ -1,0 +1,38 @@
+{
+  "recalculatedFee": {
+    "address": "4E41nQ18ihn7kTS5x8j8jZgU5awgDRfW6J26zGvCd1CG",
+    "deposit": 5000,
+    "reportVersion": 2,
+    "jointGain": 8000,
+    "feeBps": 1000,
+    "feeCap": 1000,
+    "partialPaid": 2500,
+    "finalPayment": 400,
+    "fee": 800,
+    "refund": 1300,
+    "signatures": {
+      "partial": "4NGYH6nkU7xrixUjMX2jTjXJNw6oviY4QtwLvvyKoqhJHGDc3pQoQynGQPQ1XQm7GMRj6AKvZHRcrg5bZD47Gbp1",
+      "revision": "2365tqD3Vw3JLuQBdyJqwF6uwWRubo7Wfnc1vtNZs8p8KWvZTNSz6mNhtR5724qoLLbMpqHvVD2iLMVMYsKjMQu2",
+      "reapproval": "2pyEXoRzt1nafy7v4Cf96uSxzLQcxCa4n9oAetS3Q49TKC9UbDFdUi5q77kFp13e7BMdcjw8VHz8H6Z5GePa8Ghq",
+      "settlement": "5vCAPYuuACzTrLSQrRRLbE2ZHn2dVRRviGwncWpKmNHPzKe8a7TP9WLaMCgiQZB1oLTvG3n77fWzUcfSz4eze39u"
+    }
+  },
+  "cappedFee": {
+    "address": "9D9nUKwxgbm5Z6fTsCeQegVW9Zcx2j82JMGG5jHMpSLy",
+    "deposit": 5000,
+    "reportVersion": 2,
+    "jointGain": 13000,
+    "feeBps": 1000,
+    "feeCap": 1000,
+    "partialPaid": 2500,
+    "finalPayment": 700,
+    "fee": 1000,
+    "refund": 800,
+    "signatures": {
+      "partial": "3cGmkCKupJtSvgM8UMvC3HMhjqiraJPjw7ogvHJ4s2W589ZdpnX6zXEhrRuruec847hWpiqU4p5Wjgo4eFhcCgar",
+      "revision": "2WZPMgno5cB8fmwYmASipsynXR2bANxy1hwegekf5FqwHDmHj4dDiUGeowNnU4khfgvZ837XFxm5JJSTPx5TJ9iP",
+      "reapproval": "oAqHmQF55PdaLxwU3jnLhuAYXQispjJWBnird1rsZb8h7HpPouNGnR3TSkoYxTyEji1zKyeUcYDPQqfVFaLx4fN",
+      "settlement": "2CNrX7FrEH28tx6WMcWuS667tT2UqfU8LRqYzyhfxNAU3iYyRj3vjcM72agWjrVx7KRs9z3bc9iuDJyyvNf5rqNa"
+    }
+  }
+}

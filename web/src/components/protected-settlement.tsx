@@ -6,6 +6,7 @@ import { ArrowUpRight, Waves } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LanguageButton, useAppLanguage } from "@/components/language";
+import PartialSettlementDemo from "@/components/partial-settlement-demo";
 import { WalletControl } from "@/components/wallet-control";
 import { Button } from "@/components/ui/button";
 import { formatBaseUnits, hashDocument, hex, parseUnits, quoteSettlement } from "@/lib/deal-review";
@@ -249,6 +250,8 @@ function ProtectedConsole() {
         <h1>{t("Protected settlement demo")}</h1>
         <p>{t("Test tokens only. Legal enforceability and commercial payment processing have not been verified.")}</p>
       </div><Button asChild variant="outline"><Link href="/demo">{t("Completed settlement demo")} <ArrowUpRight size={14} /></Link></Button></div>
+
+      {CLUSTER === "devnet" && <PartialSettlementDemo language={language} t={t} />}
 
       {!V2_ENABLED ? <section className="panel v2-panel" aria-labelledby="v2-preview-title">
         <h2 id="v2-preview-title">{t("Devnet deployment pending")}</h2>
