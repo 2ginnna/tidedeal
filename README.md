@@ -4,9 +4,22 @@ TideDeal은 적시 입항의 예상 비용을 비교하고, 선주와 용선자�
 
 ## 공개 사이트와 데모
 
-- [TideDeal 메인 화면 · Vercel](https://tidedeal.vercel.app)
-- [완료된 정산 데모 · 지갑 연결 없이 보기](https://tidedeal.vercel.app/demo)
-- [정산 거래 영수증 · Solana Devnet Explorer](https://explorer.solana.com/tx/5PTsXh28JXz643uE4tZhUJRVGfW3u5v39YFNFrozu8SNF932jskZnkQvvaYZSWEu1Uw82mokCrNFwsbMLXgNBUcG?cluster=devnet)
+| 화면 | 볼 수 있는 내용 | 링크 |
+| --- | --- | --- |
+| 메인 화면 | 항차 개요와 연료비·체선료 추정 | [TideDeal 메인 화면](https://tidedeal.vercel.app/) |
+| 기존 정산 데모 `/demo` | 지갑 연결 없이 완료된 V1 정산 조회 | [기존 정산 데모](https://tidedeal.vercel.app/demo) · [V1 Devnet 영수증](https://explorer.solana.com/tx/5PTsXh28JXz643uE4tZhUJRVGfW3u5v39YFNFrozu8SNF932jskZnkQvvaYZSWEu1Uw82mokCrNFwsbMLXgNBUcG?cluster=devnet) |
+| 부분 정산 데모 `/v2` | 지갑 연결 없이 부분 지급부터 최종 정산까지 확인 | [부분 정산 데모](https://tidedeal.vercel.app/v2) |
+
+### 부분 정산 Devnet 거래
+
+두 사례의 거래는 Solana Devnet에서 최종 확정됐으며, 표의 금액은 모두 테스트 토큰입니다.
+
+| 단계 | 수수료 재계산 사례 | 수수료 상한 적용 사례 |
+| --- | --- | --- |
+| 1. 부분 지급 | [선주에게 2,500개 지급](https://explorer.solana.com/tx/4NGYH6nkU7xrixUjMX2jTjXJNw6oviY4QtwLvvyKoqhJHGDc3pQoQynGQPQ1XQm7GMRj6AKvZHRcrg5bZD47Gbp1?cluster=devnet) | [선주에게 2,500개 지급](https://explorer.solana.com/tx/3cGmkCKupJtSvgM8UMvC3HMhjqiraJPjw7ogvHJ4s2W589ZdpnX6zXEhrRuruec847hWpiqU4p5Wjgo4eFhcCgar?cluster=devnet) |
+| 2. 수정 보고서 제출 | [보고서 버전 2 제출](https://explorer.solana.com/tx/2365tqD3Vw3JLuQBdyJqwF6uwWRubo7Wfnc1vtNZs8p8KWvZTNSz6mNhtR5724qoLLbMpqHvVD2iLMVMYsKjMQu2?cluster=devnet) | [보고서 버전 2 제출](https://explorer.solana.com/tx/2WZPMgno5cB8fmwYmASipsynXR2bANxy1hwegekf5FqwHDmHj4dDiUGeowNnU4khfgvZ837XFxm5JJSTPx5TJ9iP?cluster=devnet) |
+| 3. 양측 재승인 | [보고서 재승인 및 수수료 800개 확정](https://explorer.solana.com/tx/2pyEXoRzt1nafy7v4Cf96uSxzLQcxCa4n9oAetS3Q49TKC9UbDFdUi5q77kFp13e7BMdcjw8VHz8H6Z5GePa8Ghq?cluster=devnet) | [보고서 재승인 및 수수료 1,000개 확정](https://explorer.solana.com/tx/oAqHmQF55PdaLxwU3jnLhuAYXQispjJWBnird1rsZb8h7HpPouNGnR3TSkoYxTyEji1zKyeUcYDPQqfVFaLx4fN?cluster=devnet) |
+| 4. 잔액 지급 | [선주에게 400개 추가 지급 및 용선자에게 1,300개 반환](https://explorer.solana.com/tx/5vCAPYuuACzTrLSQrRRLbE2ZHn2dVRRviGwncWpKmNHPzKe8a7TP9WLaMCgiQZB1oLTvG3n77fWzUcfSz4eze39u?cluster=devnet) | [선주에게 700개 추가 지급 및 용선자에게 800개 반환](https://explorer.solana.com/tx/2CNrX7FrEH28tx6WMcWuS667tT2UqfU8LRqYzyhfxNAU3iYyRj3vjcM72agWjrVx7KRs9z3bc9iuDJyyvNf5rqNa?cluster=devnet) |
 
 ## 1. 프로젝트 준비와 계약 빌드
 
