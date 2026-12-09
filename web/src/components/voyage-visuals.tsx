@@ -128,6 +128,7 @@ export function PortCallRecord({ t }: { t: Translate }) {
     <div className="panel-head">
       <div>
         <h2 id="port-call-title">{t("Actual port call record")}</h2>
+        <p>{t("Bulk carrier · Vessel key {key}", { key: PORT_CALL.vesselKey })}</p>
         <p>{t("Reported port times · Time zone unspecified in source")}</p>
       </div>
       <a className="port-call-source" href={PORT_CALL.sourceUrl} target="_blank" rel="noreferrer">

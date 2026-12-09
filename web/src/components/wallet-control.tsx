@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { readableError, shortKey } from "@/lib/solana";
 import { displayError, type Language, type Translate } from "@/lib/translations";
 
-export function WalletControl({ language, networkName, t }: { language: Language; networkName: string; t: Translate }) {
+export function WalletControl({ language, networkName, t, variant = "primary" }: {
+  language: Language; networkName: string; t: Translate; variant?: "primary" | "outline";
+}) {
   const { publicKey, wallet, wallets, select, connect, disconnect, connecting } = useWallet();
   const dialog = useRef<HTMLDialogElement>(null);
   const [chosen, setChosen] = useState<string>();
@@ -20,7 +22,7 @@ export function WalletControl({ language, networkName, t }: { language: Language
   }, [chosen, connect, wallet]);
 
   return <>
-    <Button variant={publicKey ? "outline" : "primary"} className="wallet-button" onClick={() => dialog.current?.showModal()}>
+    <Button variant={publicKey ? "outline" : variant} className="wallet-button" onClick={() => dialog.current?.showModal()}>
       <Wallet size={16} /> <span>{publicKey ? shortKey(publicKey.toBase58()) : t("Connect wallet")}</span>
     </Button>
     <dialog className="wallet-dialog panel" ref={dialog}>

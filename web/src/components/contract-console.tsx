@@ -20,6 +20,7 @@ import { displayError, type Language, type Message, type Translate } from "@/lib
 import { analyzeVoyage, usd, VOYAGE } from "@/lib/voyage-model";
 
 const NETWORK = CLUSTER === "devnet" ? "Devnet" : "Localnet";
+const SETTLEMENT_EXAMPLE = analyzeVoyage(VOYAGE.defaultWait);
 const INITIAL_DRAFT: Draft = { charterer: "", verifier: "", feeRecipient: FEE_RECIPIENT, mint: TEST_MINT, deposit: "5000", deadline: "" };
 const ACTION_LABELS: Record<Action, Message> = { acceptTerms: "Sign terms", fund: "Fund escrow", attest: "Attest outcome",
   acceptOutcome: "Approve outcome", settle: "Settle contract", dispute: "Open dispute", acceptRefund: "Approve refund", refund: "Release refund" };
@@ -408,16 +409,45 @@ function Operations() {
           <LanguageButton language={language} />
           {demo ? <label className="demo-wallet"><Wallet size={15} /><select aria-label={t("Local demo wallet role")} value={demoRole} disabled={Boolean(busy)} onChange={(event) => setDemoRole(event.target.value as DemoRole)}>
             <option value="Shipowner">{t("Shipowner demo wallet")}</option><option value="Charterer">{t("Charterer demo wallet")}</option><option value="Verifier">{t("Verifier demo wallet")}</option>
-          </select></label> : <WalletControl language={language} networkName={networkName} t={t} />}</div></header>
+          </select></label> : <WalletControl language={language} networkName={networkName} t={t} variant="outline" />}</div></header>
       <main className="main-content" id="overview">
-        <div className="hero"><div><div className="voyage-id">{t("Bulk carrier · Vessel key {key}", { key: PORT_CALL.vesselKey })}</div>
-          <h1>{t("Voyage overview")}</h1><p>{t(PORT_CALL.origin)}<ArrowRight size={15} />{t(PORT_CALL.destination)}</p></div>
-          <div className="hero-actions">
-            <Button asChild className="hero-button"><Link href="/demo" target="_blank" rel="noreferrer">{t("View completed demo")} <ArrowUpRight size={16} /></Link></Button>
-            <Button asChild variant="outline" className="hero-button"><Link href="/v2">{t("View partial settlement demo")} <ArrowRight size={16} /></Link></Button>
-            <Button asChild variant="outline" className="hero-button"><a href="#contract" onClick={() => setActiveNav("contract")}>{t("Open simulated contract")} <ArrowRight size={16} /></a></Button>
+        <section className="overview-hero" aria-labelledby="overview-title">
+          <div className="overview-intro">
+            <p className="overview-route">{t(PORT_CALL.origin)}<ArrowRight size={15} aria-hidden="true" />{t(PORT_CALL.destination)}</p>
+            <h1 id="overview-title">{t("Settle just-in-time arrival savings on Solana")}</h1>
           </div>
-        </div>
+          <div className="panel overview-settlement">
+            <table className="settlement-comparison">
+              <caption>
+                <strong>{t("Net benefit per party")}</strong>
+                <span>{t("Simulated voyage · {hours} h anchorage wait · USD", { hours: SETTLEMENT_EXAMPLE.waitHours })}</span>
+              </caption>
+              <thead>
+                <tr><th scope="col">{t("Party")}</th><th scope="col">{t("Before settlement")}</th><th scope="col">{t("After settlement")}</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">{t("Shipowner")}</th>
+                  <td>{usd(SETTLEMENT_EXAMPLE.ownerBefore)}</td>
+                  <td>{usd(SETTLEMENT_EXAMPLE.ownerNet)}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{t("Charterer")}</th>
+                  <td>{usd(SETTLEMENT_EXAMPLE.chartererBefore)}</td>
+                  <td>{usd(SETTLEMENT_EXAMPLE.chartererNet)}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>{t("After-settlement amounts are net of fees.")}</p>
+          </div>
+          <div className="overview-actions">
+            <Button asChild className="overview-demo-button"><Link href="/v2">{t("View settlement demo without a wallet")} <ArrowRight size={16} aria-hidden="true" /></Link></Button>
+            <div className="overview-secondary">
+              <Link href="/demo" target="_blank" rel="noreferrer">{t("View completed demo")} <ArrowUpRight size={14} aria-hidden="true" /></Link>
+              <a href="#contract" onClick={() => setActiveNav("contract")}>{t("Open simulated contract")} <ArrowRight size={14} aria-hidden="true" /></a>
+            </div>
+          </div>
+        </section>
         <PortCallRecord t={t} />
 
         <section aria-labelledby="cost-estimates-title">
