@@ -414,7 +414,7 @@ function Operations() {
         <section className="overview-hero" aria-labelledby="overview-title">
           <div className="overview-intro">
             <p className="overview-route">{t(PORT_CALL.origin)}<ArrowRight size={15} aria-hidden="true" />{t(PORT_CALL.destination)}</p>
-            <h1 id="overview-title">{t("Settle just-in-time arrival savings on Solana")}</h1>
+            <h1 id="overview-title">{t("Cut port wait times and settle the savings on Solana")}</h1>
           </div>
           <div className="panel overview-settlement">
             <table className="settlement-comparison">

@@ -111,7 +111,7 @@ const korean = {
   "SIMULATED VOYAGE": "모의 항차",
   "Kaohsiung": "가오슝",
   "Busan": "부산",
-  "Settle just-in-time arrival savings on Solana": "적시 입항으로 아낀 비용을 Solana에서 정산",
+  "Cut port wait times and settle the savings on Solana": "입항 대기를 줄이고, 절감액은 솔라나로 정산",
   "Net benefit per party": "당사자별 순편익",
   "Simulated voyage · {hours} h anchorage wait · USD": "모의 항차 · 정박지 대기 {hours}시간 · USD",
   "After-settlement amounts are net of fees.": "정산 후 금액은 수수료를 차감한 값입니다.",
