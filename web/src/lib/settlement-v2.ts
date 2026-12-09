@@ -9,6 +9,7 @@ import { CLUSTER, DEVNET_HASH, isLocalEndpoint } from "@/lib/solana";
 const configuredProgram = process.env.NEXT_PUBLIC_TIDEDEAL_V2_DEVNET_PROGRAM;
 export const V2_TEST_MINT = process.env.NEXT_PUBLIC_TIDEDEAL_V2_TEST_MINT ?? "";
 export const V2_ENABLED = CLUSTER === "localnet" || Boolean(configuredProgram && V2_TEST_MINT);
+export const V2_PARTIAL_ENABLED = CLUSTER === "localnet" || process.env.NEXT_PUBLIC_TIDEDEAL_V2_PARTIAL === "1";
 export const V2_PROGRAM = new PublicKey(CLUSTER === "devnet" && configuredProgram ? configuredProgram : idl.address);
 const LOCAL_HASH = "ArFC4mz3qsuzPn1Q3onaZREKJGJyZ1uaGvpGJSCtFjcU";
 const programFor = (connection: Connection) => new Program({ ...idl, address: V2_PROGRAM.toBase58() } as Idl, { connection });
@@ -34,10 +35,11 @@ export type VoyageV2 = Record<Role | "mint" | "reviewer" | "decisionBy", PublicK
   reportOwnerBefore: BN; reportChartererBefore: BN; ownerBefore: BN; chartererBefore: BN;
   compensation: BN; fee: BN;
 };
-export type V2Record = { address: PublicKey; voyage: VoyageV2; decimals: number };
+type PartialSettlement = { paid: bigint; proposalId: bigint; proposed: bigint; proposer: number };
+export type V2Record = { address: PublicKey; voyage: VoyageV2; decimals: number; partial: PartialSettlement };
 export type DocumentKind = "report" | "dispute" | "decision";
 export type V2Action = "acceptTerms" | "fund" | "submitReport" | "acceptOutcome" | "dispute" | "escalate" |
-  "resolve" | "acceptRefund" | "settle" | "refund";
+  "resolve" | "acceptRefund" | "settle" | "refund" | "proposePartial" | "acceptPartial" | "withdrawPartial";
 
 export function statusV2(voyage: VoyageV2) {
   return Object.keys(voyage.status)[0] as V2Status;
@@ -69,9 +71,17 @@ export async function prepareLocalV2(connection: Connection): Promise<LocalV2> {
 export async function fetchV2(connection: Connection, address: PublicKey): Promise<V2Record> {
   const account = await connection.getAccountInfo(address, "confirmed");
   if (!account?.owner.equals(V2_PROGRAM)) throw new Error("This address is not a v2 agreement on the selected test network.");
-  const voyage = programFor(connection).coder.accounts.decode<VoyageV2>("voyage", account.data);
+  const coder = programFor(connection).coder.accounts;
+  const voyage = coder.decode<VoyageV2>("voyage", account.data);
+  const ledger = account.data.subarray(coder.size("voyage"));
+  // The program appends this Borsh ledger only when a partial payment is first proposed.
+  if (ledger.length !== 0 && ledger.length !== 25) throw new Error("The partial payment ledger has an invalid format.");
+  const partial = ledger.length === 0 ? { paid: 0n, proposalId: 0n, proposed: 0n, proposer: 0 } : {
+    paid: ledger.readBigUInt64LE(0), proposalId: ledger.readBigUInt64LE(8),
+    proposed: ledger.readBigUInt64LE(16), proposer: ledger[24],
+  };
   const { decimals } = await getMint(connection, voyage.mint, "confirmed", TOKEN_PROGRAM_ID);
-  return { address, voyage, decimals };
+  return { address, voyage, decimals, partial };
 }
 
 export function termsForV2(voyage: VoyageV2): TermsV2 {
@@ -133,8 +143,8 @@ export async function checkReportV2(record: V2Record, document: string) {
 }
 
 export async function instructionsV2(connection: Connection, record: V2Record, signer: PublicKey,
-  action: V2Action, input: { document?: string; ownerBefore?: bigint; chartererBefore?: bigint; pay?: boolean } = {}): Promise<TransactionInstruction[]> {
-  const { address: voyage, voyage: data } = record;
+  action: V2Action, input: { document?: string; ownerBefore?: bigint; chartererBefore?: bigint; pay?: boolean; amount?: bigint } = {}): Promise<TransactionInstruction[]> {
+  const { address: voyage, voyage: data, partial } = record;
   const methods = programFor(connection).methods;
   const party = { party: signer, voyage };
   const actor = { actor: signer, voyage };
@@ -168,6 +178,15 @@ export async function instructionsV2(connection: Connection, record: V2Record, s
     case "acceptOutcome":
       await checkReportV2(record, input.document ?? "");
       return [await methods.acceptOutcome(reportVersion, reportHash).accountsStrict(party).instruction()];
+    case "proposePartial":
+      if (input.amount === undefined) throw new Error("Enter the partial payment amount.");
+      return [await methods.proposePartial(reportVersion, reportHash, new BN(partial.proposalId.toString()), new BN(input.amount.toString()))
+        .accountsStrict({ ...party, systemProgram: SystemProgram.programId }).instruction()];
+    case "acceptPartial":
+      return [createAta(data.owner), await methods.acceptPartial(reportVersion, reportHash, new BN(partial.proposalId.toString()),
+        new BN(partial.proposed.toString())).accountsStrict({ party: signer, escrow, ownerDestination: ata(data.owner) }).instruction()];
+    case "withdrawPartial":
+      return [await methods.withdrawPartial(new BN(partial.proposalId.toString())).accountsStrict(party).instruction()];
     case "dispute": return [await methods.dispute(reportVersion, reportHash, await digest()).accountsStrict(party).instruction()];
     case "escalate": return [await methods.escalate().accountsStrict(actor).instruction()];
     case "resolve": return [await methods.resolve({ version: reportVersion, reportHash, digest: await digest(),

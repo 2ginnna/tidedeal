@@ -5,6 +5,7 @@ from struct import pack
 from solders.instruction import Instruction
 from solders.keypair import Keypair
 from solders.pubkey import Pubkey
+from solders.token.state import TokenAccount
 
 from test_protocol import (
     TOKEN, SYSTEM, TERMS, UNIT, LiteSettlementFixture, account,
@@ -74,6 +75,26 @@ class SettlementV2Tests(LiteSettlementFixture):
     def decide(self, signer, version=1, digest=REPORT, gains=(1_000, 9_000), error=None):
         data = b"\x01" if gains is None else b"\x00" + pack("<qq", *(gain * UNIT for gain in gains))
         return self.act("resolve", signer, reference(version, digest) + DECISION + data, error=error)
+
+    def propose_partial(self, amount, signer=None, *, previous_id=0, report=reference(), error=None):
+        party = signer or self.shipowner
+        return self.send_action("propose_partial", party, [
+            account(party.pubkey(), True, True), account(self.voyage, True), account(SYSTEM),
+        ], report + pack("<QQ", previous_id, amount * UNIT), error=error)
+
+    def accept_partial(self, amount, signer=None, *, proposal_id=1, report=reference(), owner=None, error=None):
+        party = signer or self.charterer
+        return self.send_action("accept_partial", party, [
+            account(party.pubkey(), signer=True),
+            account(self.voyage, True), account(self.charterer.pubkey(), True), account(self.mint),
+            account(self.vault, True), account(self.charterer_ata, True), account(TOKEN),
+            account(owner or self.owner_ata, True),
+        ], report + pack("<QQ", proposal_id, amount * UNIT), error=error)
+
+    def assert_partial_balance(self, paid):
+        self.assertEqual(self.balances(), (paid * UNIT, 0, 1_000 * UNIT))
+        vault = TokenAccount.from_bytes(self.svm.get_account(self.vault).data)
+        self.assertEqual(vault.amount, (5_000 - paid) * UNIT)
 
     def release(self, action, signer=None, *, owner=None, fee=None, refund=None, error=None):
         accounts = [account(self.voyage, True), account(self.charterer.pubkey(), True), account(self.mint),
@@ -228,3 +249,117 @@ class SettlementV2Tests(LiteSettlementFixture):
         self.assert_closed((3_500, 1_000, 1_500))
         self.release("settle", error="AccountNotInitialized")
         self.assert_closed((3_500, 1_000, 1_500))
+
+    def test_partial_requires_both_parties_to_agree_to_exact_amount_and_recipient(self):
+        self.create_and_fund()
+        self.report()
+        legacy_size = len(self.svm.get_account(self.voyage).data)
+        self.propose_partial(2_500, self.stranger, error="UnauthorizedParty")
+        self.assertEqual(len(self.svm.get_account(self.voyage).data), legacy_size)
+        self.propose_partial(2_500)
+        self.assertEqual(len(self.svm.get_account(self.voyage).data), legacy_size + 25)
+        self.assert_partial_balance(0)
+        self.propose_partial(2_000, self.charterer, previous_id=1, error="PartialProposalExists")
+        self.accept_partial(2_500, self.shipowner, error="UnauthorizedPartialSigner")
+        self.accept_partial(2_500, self.stranger, error="UnauthorizedParty")
+        self.accept_partial(2_499, error="StalePartialProposal")
+        self.accept_partial(2_500, report=reference(2, REVISION), error="StaleReport")
+        self.accept_partial(2_500, owner=self.stranger_ata, error="InvalidTokenAccount")
+        self.assert_partial_balance(0)
+        self.accept_partial(2_500)
+        self.assert_partial_balance(2_500)
+        self.accept_partial(2_500, error="StalePartialProposal")
+        self.assert_partial_balance(2_500)
+
+    def test_multiple_installments_are_deducted_and_final_fee_is_recalculated(self):
+        self.create_and_fund()
+        self.report()
+        self.act("dispute", self.charterer, reference() + REASON)
+        self.propose_partial(2_500)
+        self.accept_partial(2_500)
+        self.propose_partial(200, self.charterer, previous_id=1)
+        self.accept_partial(200, self.shipowner, proposal_id=2)
+        self.assert_partial_balance(2_700)
+        self.accept_partial(200, self.shipowner, proposal_id=2, error="StalePartialProposal")
+        # Revised joint gain is 8,000, so the final fee is 800 and compensation is 2,900.
+        self.report(version=2, digest=REVISION, gains=(700, 7_300))
+        self.approve(2, REVISION)
+        self.assert_partial_balance(2_700)
+        self.set_time(RESOLUTION_DUE + PRIMARY_WINDOW + 1)
+        self.release("settle")
+        self.assert_closed((2_900, 800, 2_300))
+        owner, fee, charterer = self.balances()
+        self.assertEqual(owner + fee + charterer - 1_000 * UNIT, 5_000 * UNIT)
+        self.release("settle", error="AccountNotInitialized")
+        self.assert_closed((2_900, 800, 2_300))
+
+    def test_pending_partial_signature_cannot_survive_withdrawal_dispute_or_revision(self):
+        self.create_and_fund()
+        self.report()
+        self.propose_partial(2_500)
+        self.act("withdraw_partial", self.charterer, pack("<Q", 1), error="UnauthorizedPartialSigner")
+        self.act("withdraw_partial", self.shipowner, pack("<Q", 1))
+        self.propose_partial(2_500, error="StalePartialProposal")
+        self.propose_partial(2_500, previous_id=1)
+        self.accept_partial(2_500, error="StalePartialProposal")
+        self.act("dispute", self.charterer, reference() + REASON)
+        self.accept_partial(2_500, proposal_id=2, error="StalePartialProposal")
+        self.propose_partial(2_500, previous_id=2)
+        self.report(version=2, digest=REVISION)
+        self.accept_partial(2_500, proposal_id=3, error="StaleReport")
+        self.accept_partial(2_500, proposal_id=3, report=reference(2, REVISION), error="StalePartialProposal")
+        self.assert_partial_balance(0)
+        self.approve(2, REVISION)
+        self.release("settle")
+        self.assert_closed((3_500, 1_000, 1_500))
+
+    def test_partial_requires_valid_gains_and_preserves_full_fee_reserve(self):
+        self.create_and_fund()
+        # At this gain, normal compensation is 4,300 and the current fee is 600,
+        # but partial payments reserve the contractual fee cap of 1,000.
+        self.report(gains=(-1_600, 7_600))
+        self.propose_partial(0, error="InvalidPartialAmount")
+        self.propose_partial(4_001, error="InvalidPartialAmount")
+        self.propose_partial(5_001, error="InvalidPartialAmount")
+        self.propose_partial(4_000)
+        self.accept_partial(4_000)
+        self.propose_partial(1, previous_id=1, error="InvalidPartialAmount")
+        self.assert_partial_balance(4_000)
+        self.act("dispute", self.charterer, reference() + REASON)
+        self.report(version=2, digest=REVISION, gains=(0, 1))
+        self.propose_partial(1, previous_id=1, report=reference(2, REVISION), error="BelowMinimumGain")
+        self.assert_partial_balance(4_000)
+
+    def test_partial_cannot_exceed_current_compensation_or_be_accepted_after_deadline(self):
+        self.create_and_fund()
+        self.report()
+        self.propose_partial(3_501, error="InvalidPartialAmount")
+        self.propose_partial(2_500)
+        self.set_time(100 + REVIEW_WINDOW)
+        self.accept_partial(2_500, error="DeadlinePassed")
+        self.act("escalate", self.stranger)
+        self.accept_partial(2_500, error="InvalidStatus")
+        self.assert_partial_balance(0)
+
+    def test_approval_and_independent_decision_cannot_undo_a_paid_installment(self):
+        self.create_and_fund()
+        self.report()
+        self.propose_partial(2_500)
+        self.accept_partial(2_500)
+        for party in (self.shipowner, self.charterer):
+            self.act("accept_refund", party, reference(), error="PartialPaymentLocked")
+        self.act("dispute", self.charterer, reference() + REASON)
+        self.release("refund", self.charterer, error="InvalidStatus")
+        self.report(version=2, digest=REVISION, gains=(2_000, 6_000))
+        self.act("accept_outcome", self.shipowner, reference(2, REVISION))
+        self.act("accept_outcome", self.charterer, reference(2, REVISION), error="BelowPartialPaid")
+        self.release("settle", error="InvalidStatus")
+        self.set_time(100 + REVIEW_WINDOW)
+        self.act("escalate", self.stranger)
+        self.decide(self.arbitrator, 2, REVISION, gains=None, error="PartialPaymentLocked")
+        self.decide(self.arbitrator, 2, REVISION, gains=(2_000, 6_000), error="BelowPartialPaid")
+        self.assert_partial_balance(2_500)
+        # A valid final determination can equal the cumulative amount and pay only fee and refund.
+        self.decide(self.arbitrator, 2, REVISION, gains=(1_100, 6_900))
+        self.release("settle")
+        self.assert_closed((2_500, 800, 2_700))

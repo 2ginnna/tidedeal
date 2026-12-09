@@ -45,6 +45,104 @@
       ]
     },
     {
+      "name": "accept_partial",
+      "discriminator": [
+        230,
+        114,
+        245,
+        54,
+        205,
+        36,
+        141,
+        191
+      ],
+      "accounts": [
+        {
+          "name": "party",
+          "signer": true
+        },
+        {
+          "name": "escrow",
+          "accounts": [
+            {
+              "name": "voyage",
+              "writable": true
+            },
+            {
+              "name": "charterer",
+              "writable": true,
+              "relations": [
+                "voyage"
+              ]
+            },
+            {
+              "name": "mint",
+              "relations": [
+                "voyage"
+              ]
+            },
+            {
+              "name": "vault",
+              "writable": true,
+              "pda": {
+                "seeds": [
+                  {
+                    "kind": "const",
+                    "value": [
+                      118,
+                      97,
+                      117,
+                      108,
+                      116
+                    ]
+                  },
+                  {
+                    "kind": "account",
+                    "path": "voyage"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "refund_destination",
+              "writable": true
+            },
+            {
+              "name": "token_program",
+              "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+            }
+          ]
+        },
+        {
+          "name": "owner_destination",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "version",
+          "type": "u32"
+        },
+        {
+          "name": "hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "proposal_id",
+          "type": "u64"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "accept_refund",
       "discriminator": [
         161,
@@ -297,6 +395,57 @@
       "args": []
     },
     {
+      "name": "propose_partial",
+      "discriminator": [
+        27,
+        57,
+        147,
+        193,
+        45,
+        248,
+        201,
+        6
+      ],
+      "accounts": [
+        {
+          "name": "party",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "version",
+          "type": "u32"
+        },
+        {
+          "name": "hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "previous_id",
+          "type": "u64"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "refund",
       "discriminator": [
         2,
@@ -500,6 +649,35 @@
           }
         }
       ]
+    },
+    {
+      "name": "withdraw_partial",
+      "discriminator": [
+        142,
+        181,
+        230,
+        69,
+        132,
+        105,
+        19,
+        229
+      ],
+      "accounts": [
+        {
+          "name": "party",
+          "signer": true
+        },
+        {
+          "name": "voyage",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "proposal_id",
+          "type": "u64"
+        }
+      ]
     }
   ],
   "accounts": [
@@ -529,6 +707,32 @@
         85,
         1,
         214
+      ]
+    },
+    {
+      "name": "PartialPaid",
+      "discriminator": [
+        104,
+        168,
+        29,
+        88,
+        226,
+        10,
+        237,
+        45
+      ]
+    },
+    {
+      "name": "PartialProposed",
+      "discriminator": [
+        248,
+        206,
+        175,
+        28,
+        120,
+        132,
+        49,
+        80
       ]
     },
     {
@@ -648,6 +852,36 @@
       "code": 6017,
       "name": "PayoutAboveCap",
       "msg": "Compensation plus the fee exceeds the agreed deposit."
+    },
+    {
+      "code": 6018,
+      "name": "PartialProposalExists",
+      "msg": "Withdraw the existing partial payment proposal before making another."
+    },
+    {
+      "code": 6019,
+      "name": "StalePartialProposal",
+      "msg": "The partial payment proposal no longer matches."
+    },
+    {
+      "code": 6020,
+      "name": "UnauthorizedPartialSigner",
+      "msg": "The proposer may withdraw the proposal, and only the other party may approve it."
+    },
+    {
+      "code": 6021,
+      "name": "InvalidPartialAmount",
+      "msg": "The partial amount must be positive and within the reported compensation and fee reserve."
+    },
+    {
+      "code": 6022,
+      "name": "BelowPartialPaid",
+      "msg": "Final compensation cannot be less than the amount already paid."
+    },
+    {
+      "code": 6023,
+      "name": "PartialPaymentLocked",
+      "msg": "Cancellation and full refund are unavailable after a partial payment."
     }
   ],
   "types": [
@@ -722,6 +956,66 @@
           },
           {
             "name": "by",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PartialPaid",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "voyage",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposal_id",
+            "type": "u64"
+          },
+          {
+            "name": "report_version",
+            "type": "u32"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_paid",
+            "type": "u64"
+          },
+          {
+            "name": "approved_by",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PartialProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "voyage",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposal_id",
+            "type": "u64"
+          },
+          {
+            "name": "report_version",
+            "type": "u32"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "proposer",
             "type": "pubkey"
           }
         ]

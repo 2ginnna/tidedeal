@@ -12,8 +12,8 @@ import { formatBaseUnits, hashDocument, hex, parseUnits, quoteSettlement } from 
 import { CLUSTER, explorer, readableError, RPC, waitForConfirmation } from "@/lib/solana";
 import {
   checkV2Network, createV2, evidenceDocument, fetchV2, instructionsV2, prepareLocalV2, statusV2,
-  termsDocumentV2, termsForV2, V2_ENABLED, V2_ROLES, V2_TEST_MINT, type DocumentKind, type LocalV2, type Role, type RoleInputs,
-  type V2Action, type V2Record, type V2Status,
+  termsDocumentV2, termsForV2, V2_ENABLED, V2_PARTIAL_ENABLED, V2_ROLES, V2_TEST_MINT,
+  type DocumentKind, type LocalV2, type Role, type RoleInputs, type V2Action, type V2Record, type V2Status,
 } from "@/lib/settlement-v2";
 import { displayError, type Message } from "@/lib/translations";
 
@@ -30,6 +30,8 @@ const actions: Record<V2Action, Message> = {
   acceptTerms: "Sign terms", fund: "Fund escrow", submitReport: "Submit current report", acceptOutcome: "Approve current report",
   dispute: "Submit dispute", escalate: "Start independent resolution", resolve: "Record independent decision",
   acceptRefund: "Approve cancellation and refund", settle: "Execute finalized payment", refund: "Execute finalized refund",
+  proposePartial: "Sign partial payment proposal", acceptPartial: "Approve and pay the proposed amount",
+  withdrawPartial: "Withdraw partial payment proposal",
 };
 const documents: Record<DocumentKind, Message> = { report: "Report file", dispute: "Dispute evidence file", decision: "Decision file" };
 const previewSteps: [Message, Message][] = [
@@ -62,6 +64,7 @@ function ProtectedConsole() {
   const [files, setFiles] = useState<Partial<Record<DocumentKind, string>>>({});
   const [ownerGain, setOwnerGain] = useState("1000");
   const [chartererGain, setChartererGain] = useState("9000");
+  const [partialAmount, setPartialAmount] = useState("");
   const [note, setNote] = useState("");
   const [pay, setPay] = useState(true);
   const [now, setNow] = useState(0);
@@ -77,6 +80,9 @@ function ProtectedConsole() {
 
   const signer = local?.roles[role].publicKey ?? wallet.publicKey;
   const data = record?.voyage;
+  const partial = record?.partial;
+  const alreadyPaid = partial?.paid ?? 0n;
+  const decisionPays = pay || alreadyPaid > 0n;
   const status = data ? statusV2(data) : undefined;
   const owner = Boolean(signer?.equals(data?.owner ?? PublicKey.default));
   const charterer = Boolean(signer?.equals(data?.charterer ?? PublicKey.default));
@@ -96,11 +102,20 @@ function ProtectedConsole() {
   const escalationAllowed = status === "funded" && now >= reportDeadline
     || status === "review" && now >= reviewDeadline || status === "disputed" && now >= resolutionDeadline;
   const canDecide = status === "resolution" && actorIs(now < fallbackAt ? data?.arbitrator : data?.backupArbitrator);
-  const canCancel = bit > 0 && data && !approved(data.refundApprovals)
+  const canCancel = bit > 0 && data && alreadyPaid === 0n && !approved(data.refundApprovals)
     && (status === "funded" || status === "review" || status === "disputed" || status === "resolution");
-  const quote = record && data && data.reportVersion > 0
-    ? quoteSettlement(BigInt(data.reportOwnerBefore.toString()), BigInt(data.reportChartererBefore.toString()), termsForV2(data))
+  const economics = data && termsForV2(data);
+  const quote = data && economics && data.reportVersion > 0
+    ? quoteSettlement(BigInt(data.reportOwnerBefore.toString()), BigInt(data.reportChartererBefore.toString()), economics)
     : undefined;
+  const reviewIssue = quote?.issue
+    ?? (quote && quote.shortfall > 0n ? "The verified payout and fee exceed the escrow cap."
+      : quote && quote.compensation < alreadyPaid ? "Final compensation cannot be less than the amount already paid." : undefined);
+  const partialLimit = economics && quote && !reviewIssue
+    ? (quote.compensation < economics.depositCap - economics.feeCap ? quote.compensation : economics.depositCap - economics.feeCap) - alreadyPaid
+    : 0n;
+  const partialWindowOpen = V2_PARTIAL_ENABLED && (data?.reportVersion ?? 0) > 0
+    && (status === "review" && now < reviewDeadline || status === "disputed" && now < resolutionDeadline);
 
   function value(amount: { toString(): string }) {
     return formatBaseUnits(BigInt(amount.toString()), record?.decimals ?? 0);
@@ -180,24 +195,26 @@ function ProtectedConsole() {
       const input: Parameters<typeof instructionsV2>[4] = {};
       let createdKind: DocumentKind | undefined;
       if (action === "acceptOutcome") input.document = files.report;
+      if (action === "proposePartial") input.amount = parseUnits(partialAmount, record.decimals);
       if (action === "submitReport" || action === "resolve" || action === "dispute") {
         if (!note.trim()) throw new Error("Enter a note for this action.");
         const version = action === "submitReport" ? record.voyage.reportVersion + 1 : record.voyage.reportVersion;
-        if (action === "submitReport" || action === "resolve" && pay) {
+        if (action === "submitReport" || action === "resolve" && decisionPays) {
           input.ownerBefore = parseUnits(ownerGain, record.decimals, true);
           input.chartererBefore = parseUnits(chartererGain, record.decimals, true);
         }
-        if (action === "resolve") input.pay = pay;
+        if (action === "resolve") input.pay = decisionPays;
         createdKind = action === "submitReport" ? "report" : action === "dispute" ? "dispute" : "decision";
         input.document = evidenceDocument(record, createdKind, {
           version, summary: note.trim(),
           ...(action !== "submitReport" && { reportHash: hex(record.voyage.reportHash) }),
-          ...(action === "resolve" && { result: pay ? "pay" : "refund" }),
+          ...(action === "resolve" && { result: decisionPays ? "pay" : "refund" }),
           ...(input.ownerBefore !== undefined && { ownerBefore: input.ownerBefore.toString(), chartererBefore: input.chartererBefore!.toString() }),
         });
       }
       const instructions = await instructionsV2(connection, record, signer, action, input);
       await send(instructions, signer);
+      if (action === "proposePartial") setPartialAmount("");
       if (createdKind && input.document) {
         taggedFile(createdKind, input.document, record.address);
         setNote("");
@@ -244,7 +261,7 @@ function ProtectedConsole() {
           <h2>{t("Agreement")}</h2>
           <div className="v2-row">
             {CLUSTER === "localnet" && !local && <Button onClick={prepare} disabled={busy}>{t("Prepare local demo wallets")}</Button>}
-            {record && <Button variant="outline" disabled={busy} onClick={() => { setRecord(undefined); setAddressText(""); setFiles({}); setReceipt(""); setNote(""); }}>{t("New draft")}</Button>}
+            {record && <Button variant="outline" disabled={busy} onClick={() => { setRecord(undefined); setAddressText(""); setFiles({}); setReceipt(""); setNote(""); setPartialAmount(""); }}>{t("New draft")}</Button>}
           </div>
           <form className="lookup" onSubmit={(event) => {
             event.preventDefault();
@@ -253,6 +270,7 @@ function ProtectedConsole() {
               await load(new PublicKey(addressText.trim()), true);
               setReceipt("");
               setNote("");
+              setPartialAmount("");
             });
           }}>
             <input aria-label={t("Contract address")} value={addressText} onChange={(event) => setAddressText(event.target.value)} required />
@@ -289,17 +307,22 @@ function ProtectedConsole() {
               {reviewDeadline > 0 && <div><dt>{t("Review and objection deadline")}</dt><dd>{scheduleTime(reviewDeadline)}</dd></div>}
               <div><dt>{t("Revision cutoff")}</dt><dd>{scheduleTime(resolutionDeadline)}</dd></div>
               {fallbackAt > 0 && <div><dt>{t("Backup decision maker takes over")}</dt><dd>{scheduleTime(fallbackAt)}</dd></div>}
-              {quote && !quote.issue && quote.shortfall === 0n && status === "review" && <>
+              {alreadyPaid > 0n && <div><dt>{t("Cumulative partial payments")}</dt><dd>{t("{amount} test tokens", { amount: value(alreadyPaid) })}</dd></div>}
+              {quote && !reviewIssue && status === "review" && <>
                 <div><dt>{t("Reported compensation estimate")}</dt><dd>{t("{amount} test tokens", { amount: value(quote.compensation) })}</dd></div>
                 <div><dt>{t("Estimated platform fee")}</dt><dd>{t("{amount} test tokens", { amount: value(quote.fee) })}</dd></div>
               </>}
               {(status === "payable" || status === "settled") && <>
                 <div><dt>{t("Finalized compensation")}</dt><dd>{t("{amount} test tokens", { amount: value(data.compensation) })}</dd></div>
+                {alreadyPaid > 0n && <div>
+                  <dt>{t(status === "payable" ? "Remaining compensation due" : "Compensation paid at final settlement")}</dt>
+                  <dd>{t("{amount} test tokens", { amount: value(BigInt(data.compensation.toString()) - alreadyPaid) })}</dd>
+                </div>}
                 <div><dt>{t("Finalized fee")}</dt><dd>{t("{amount} test tokens", { amount: value(data.fee) })}</dd></div>
               </>}
             </dl>
-            {status === "review" && quote && (quote.issue || quote.shortfall > 0n) &&
-              <p className="notice error">{displayError(language, quote.issue ?? "The verified payout and fee exceed the escrow cap.")}</p>}
+            {(status === "review" || status === "disputed") && reviewIssue &&
+              <p className="notice error">{displayError(language, reviewIssue)}</p>}
             {data.disputeHash.some(Boolean) && <p>{t("Disputed report version {version}", { version: data.disputeVersion })} · <code className="wrap-key">{hex(data.disputeHash)}</code></p>}
             {data.decisionHash.some(Boolean) && <p>{t("Independent decision digest")} · <code className="wrap-key">{hex(data.decisionHash)}</code></p>}
             <details>
@@ -322,23 +345,47 @@ function ProtectedConsole() {
             })}</p>}
           </section>
 
+          {partial && (partialWindowOpen && partialLimit > 0n || partial.proposed > 0n) && <section className="panel v2-panel">
+            <h2>{t("Partial payment")}</h2>
+            <p>{t("Both parties sign the same amount. Approval pays it immediately and permanently. The final payment deducts it, and the fee is calculated at final settlement.")}</p>
+            {partial.proposed > 0n ? <>
+              <dl className="v2-details">
+                <div><dt>{t("Proposed partial payment")}</dt><dd>{t("{amount} test tokens", { amount: value(partial.proposed) })}</dd></div>
+                <div><dt>{t("Proposed by")}</dt><dd>{t(roles[partial.proposer === 1 ? "owner" : "charterer"])}</dd></div>
+              </dl>
+              <div className="v2-row">
+                {bit === partial.proposer && button("withdrawPartial")}
+                {bit > 0 && bit !== partial.proposer && button("acceptPartial", !partialWindowOpen)}
+              </div>
+            </> : <>
+              <p>{t("Maximum additional partial payment: {amount} test tokens.", { amount: value(partialLimit) })}</p>
+              {bit > 0 && <div className="v2-form">
+                <label className="field"><span>{t("Partial payment amount")}</span>
+                  <input inputMode="decimal" value={partialAmount} onChange={(event) => setPartialAmount(event.target.value)} />
+                </label>
+                {button("proposePartial", !partialAmount.trim())}
+              </div>}
+            </>}
+          </section>}
+
           {(data.reportVersion > 0 || data.disputeHash.some(Boolean) || data.decisionHash.some(Boolean) || reportAllowed || disputeAllowed || canDecide) &&
             <section className="panel v2-panel">
               <h2>{t("Reports and decisions")}</h2>
               {reportAllowed || disputeAllowed || canDecide ? <div className="v2-form">
-                {(reportAllowed || canDecide && pay) && <div className="form-grid">
+                {(reportAllowed || canDecide && decisionPays) && <div className="form-grid">
                   <label className="field"><span>{t("Shipowner gain before sharing")}</span><input value={ownerGain} onChange={(event) => setOwnerGain(event.target.value)} /></label>
                   <label className="field"><span>{t("Charterer gain before sharing")}</span><input value={chartererGain} onChange={(event) => setChartererGain(event.target.value)} /></label>
                 </div>}
                 {canDecide && <label className="field"><span>{t("Independent decision")}</span>
-                  <select value={pay ? "pay" : "refund"} onChange={(event) => setPay(event.target.value === "pay")}>
-                    <option value="pay">{t("Confirm compensation")}</option><option value="refund">{t("No payment obligation")}</option>
+                  <select value={decisionPays ? "pay" : "refund"} onChange={(event) => setPay(event.target.value === "pay")}>
+                    <option value="pay">{t("Confirm compensation")}</option>
+                    <option value="refund" disabled={alreadyPaid > 0n}>{t("No payment obligation")}</option>
                   </select></label>}
                 <label className="field"><span>{t("Evidence or decision note")}</span><textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
                 <div className="v2-row">
                   {reportAllowed && button("submitReport", !note.trim())}
                   {disputeAllowed && button("dispute", !note.trim())}
-                  {canDecide && button("resolve", !note.trim() || pay && data.reportVersion === 0)}
+                  {canDecide && button("resolve", !note.trim() || decisionPays && data.reportVersion === 0)}
                 </div>
               </div> : null}
               {(Object.keys(documents) as DocumentKind[]).map((kind) => {
@@ -366,7 +413,7 @@ function ProtectedConsole() {
                 </details>;
               })}
               {status === "review" && bit > 0 && !approved(data.outcomeApprovals) &&
-                button("acceptOutcome", !files.report || now >= reviewDeadline || Boolean(quote?.issue || (quote?.shortfall ?? 0n) > 0n))}
+                button("acceptOutcome", !files.report || now >= reviewDeadline || Boolean(reviewIssue))}
             </section>}
         </>}
       </>}
