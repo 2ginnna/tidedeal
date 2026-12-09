@@ -9,13 +9,14 @@ import { Anchor, ArrowDownToLine, ArrowRight, ArrowUpRight, Check, ChevronRight,
 import { LanguageButton, useAppLanguage } from "@/components/language";
 import { EscrowPayout, SettlementComparison, type EscrowDistribution } from "@/components/settlement-details";
 import { Button } from "@/components/ui/button";
-import { VoyageMetrics, VoyageVisuals } from "@/components/voyage-visuals";
+import { PortCallRecord, VoyageMetrics, VoyageVisuals } from "@/components/voyage-visuals";
 import { actionInstructions, checkNetwork, CLUSTER, contractTerms, explorer, FEE_RECIPIENT, fetchVoyage, findFinalSignature,
   formatUnits, outcomeAmounts, prepareAttestation, prepareDraft, prepareLocalWallets, readableError, readSettlementTransfers, RPC, shortKey, statusOf,
   TEST_MINT, waitForConfirmation, type Action, type Draft, type Outcome } from "@/lib/solana";
 import { demoEconomics, formatBaseUnits, hex, parseUnits, quoteSettlement, reviewReport, reviewTerms, type Scenario } from "@/lib/deal-review";
+import { PORT_CALL } from "@/lib/port-call";
 import { displayError, type Language, type Message, type Translate } from "@/lib/translations";
-import { analyzeVoyage, VOYAGE } from "@/lib/voyage-model";
+import { analyzeVoyage, usd, VOYAGE } from "@/lib/voyage-model";
 
 const NETWORK = CLUSTER === "devnet" ? "Devnet" : "Localnet";
 const INITIAL_DRAFT: Draft = { charterer: "", verifier: "", feeRecipient: FEE_RECIPIENT, mint: TEST_MINT, deposit: "5000", deadline: "" };
@@ -439,19 +440,28 @@ function Operations() {
             <option value="Shipowner">{t("Shipowner demo wallet")}</option><option value="Charterer">{t("Charterer demo wallet")}</option><option value="Verifier">{t("Verifier demo wallet")}</option>
           </select></label> : <WalletControl language={language} networkName={networkName} t={t} />}</div></header>
       <main className="main-content" id="overview">
-        <div className="hero"><div><div className="voyage-id"><span>{VOYAGE.id}</span><span className="simulation">{t("SIMULATED VOYAGE")}</span></div>
-          <h1>{t("Voyage overview")}</h1><p>{VOYAGE.vessel}<span className="hero-divider">/</span>{t(VOYAGE.origin)}<ArrowRight size={15} />{t(VOYAGE.destination)}</p>
-          <p className="hero-description">{t("Agree and settle how shipowners and charterers share the savings from just-in-time arrival.")}</p></div>
+        <div className="hero"><div><div className="voyage-id">{t("Bulk carrier · Vessel key {key}", { key: PORT_CALL.vesselKey })}</div>
+          <h1>{t("Voyage overview")}</h1><p>{t(PORT_CALL.origin)}<ArrowRight size={15} />{t(PORT_CALL.destination)}</p></div>
           <div className="hero-actions">
             <Button asChild className="hero-button"><Link href="/demo" target="_blank" rel="noreferrer">{t("View completed demo")} <ArrowUpRight size={16} /></Link></Button>
-            <Button asChild variant="outline" className="hero-button"><a href="#contract" onClick={() => setActiveNav("contract")}>{t("Manage contract")} <ArrowRight size={16} /></a></Button>
+            <Button asChild variant="outline" className="hero-button"><a href="#contract" onClick={() => setActiveNav("contract")}>{t("Open simulated contract")} <ArrowRight size={16} /></a></Button>
           </div>
         </div>
-        <VoyageMetrics analysis={analysis} t={t} />
-        <VoyageVisuals analysis={analysis} onWait={setWait} language={language} t={t} />
+        <PortCallRecord t={t} />
+
+        <section aria-labelledby="cost-estimates-title">
+          <header className="estimate-heading">
+            <h2 id="cost-estimates-title">{t("Fuel and demurrage estimates")}</h2>
+            <p>{t("Scenario assumptions: fuel {fuelPrice}/t and demurrage {demurrageRate}/day. The model treats all assumed waiting hours as billable.", {
+              fuelPrice: usd(VOYAGE.fuelPrice), demurrageRate: usd(VOYAGE.demurragePerDay),
+            })}</p>
+          </header>
+          <VoyageMetrics analysis={analysis} t={t} />
+          <VoyageVisuals analysis={analysis} onWait={setWait} t={t} />
+        </section>
 
         <section className="panel lifecycle" id="contract" aria-labelledby="lifecycle-title">
-          <div className="panel-head"><div><h2 id="lifecycle-title">{t("Contract lifecycle")}</h2><p>{record ? t("{role} view · {address}", { role: t(role), address: shortKey(record.address.toBase58()) }) : t("Both parties agree to terms before the charterer funds escrow.")}</p></div>
+          <div className="panel-head"><div><h2 id="lifecycle-title">{t("Simulated contract lifecycle")}</h2><p>{record ? t("{role} view · {address}", { role: t(role), address: shortKey(record.address.toBase58()) }) : t("Both parties agree to terms before the charterer funds escrow.")}</p></div>
             <span className={`status-pill ${status}`}>{status ? (language === "en" ? status : t(STATUS_LABELS[status])) : t("No contract loaded")}</span></div>
           <Workflow status={status} record={record} t={t} />
           <p className="contract-next" aria-live="polite"><strong>{t("Next step")}</strong>
@@ -590,7 +600,7 @@ function Operations() {
               : t(terminalReceipt ? "The RPC returned no matching final transaction." : "Looking up the final transaction…")}</span>{terminalReceipt && <Button variant="outline" size="sm" onClick={() => { setRecoveredReceipt(undefined); setReceiptRetry((count) => count + 1); }}>{t("Retry lookup")}</Button>}</>
               : <span>{t("Transaction receipts appear after the wallet submits a signed transaction.")}</span>}</div>
         </section>
-        <footer className="main-footer"><span>{t("TideDeal · Just-in-time arrival and settlement")}</span><span>{t("Fictional voyage data · Solana test assets")}</span></footer>
+        <footer className="main-footer"><span>{t("TideDeal · Just-in-time arrival and settlement")}</span><span>{t("Cost estimates · Solana test assets")}</span></footer>
       </main>
     </div>
   </div>;

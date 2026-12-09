@@ -81,6 +81,16 @@ input, textarea { color: var(--foreground); }
 .hero-actions { display: flex; flex-wrap: wrap; flex-shrink: 0; justify-content: flex-end; gap: 8px; }
 .hero-button { margin-bottom: 2px; }
 
+.port-call { margin-bottom: 18px; }
+.port-call .panel-head { min-height: auto; align-items: center; padding-bottom: 12px; }
+.port-call-source { display: inline-flex; gap: 5px; align-items: center; color: #8ceedd; font-size: 12px; flex-shrink: 0; }
+.port-call-source:hover { text-decoration: underline; }
+.port-call-events { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 17px; padding: 12px 0 15px; gap: 12px; border-top: 1px solid var(--border); }
+.port-call-events dt { color: #acbfce; font-size: 12px; margin-bottom: 4px; }
+.port-call-events dd { margin: 0; color: #eaf5f9; font: 13px/1.5 var(--mono); }
+.estimate-heading { margin: 0 0 10px; }
+.estimate-heading h2 { margin: 0 0 3px; font-size: 17px; font-weight: 670; }
+.estimate-heading p { color: #a6bccc; margin: 0; font-size: 12px; }
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 15px; }
 .metric { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: #111d2b; }
 .metric-accent { background: #112831; border-color: #31535c; }
@@ -246,6 +256,10 @@ textarea { min-height: 72px; resize: vertical; }
   .hero { display: grid; justify-content: start; margin-bottom: 15px; }
   .hero-actions { justify-content: flex-start; }
   .hero-button { justify-self: start; height: 33px; }
+  .port-call .panel-head { flex-wrap: wrap; }
+  .port-call-events { grid-template-columns: 1fr; gap: 8px; }
+  .port-call-events > div { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; }
+  .port-call-events dt { margin: 0; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .metric { padding: 10px; }
   .visual-grid, .contract-columns { grid-template-columns: minmax(0, 1fr); gap: 10px; }

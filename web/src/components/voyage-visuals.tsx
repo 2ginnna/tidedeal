@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownRight, ArrowRight, Clock3, Droplets, Fuel, MapPin, Minus, Plus, RotateCcw, Route, Timer } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Clock3, Droplets, Fuel, MapPin, Minus, Plus, RotateCcw, Route, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { Language, Message, Translate } from "@/lib/translations";
-import { analyzeVoyage, usd, voyageTime, VOYAGE } from "@/lib/voyage-model";
+import { PORT_CALL } from "@/lib/port-call";
+import type { Message, Translate } from "@/lib/translations";
+import { analyzeVoyage, usd, VOYAGE } from "@/lib/voyage-model";
 
 type Point = [number, number];
 type Land = Point[][][];
@@ -116,12 +117,40 @@ function RouteMap({ t }: { t: Translate }) {
   </div>;
 }
 
+export function PortCallRecord({ t }: { t: Translate }) {
+  const events = [
+    { label: "Departed Kaohsiung", timestamp: PORT_CALL.departedOriginAt },
+    { label: "Arrived at Busan", timestamp: PORT_CALL.arrivedDestinationAt },
+    { label: "Departed Busan", timestamp: PORT_CALL.departedDestinationAt },
+  ] as const;
+
+  return <section className="panel port-call" aria-labelledby="port-call-title">
+    <div className="panel-head">
+      <div>
+        <h2 id="port-call-title">{t("Actual port call record")}</h2>
+        <p>{t("Reported port times · Time zone unspecified in source")}</p>
+      </div>
+      <a className="port-call-source" href={PORT_CALL.sourceUrl} target="_blank" rel="noreferrer">
+        {t("Busan Port Authority data")} <ArrowUpRight size={14} />
+      </a>
+    </div>
+    <dl className="port-call-events">
+      {events.map(({ label, timestamp }) => <div key={label}>
+        <dt>{t(label)}</dt>
+        <dd><time dateTime={timestamp}>{timestamp.replace("T", " ")}</time></dd>
+      </div>)}
+    </dl>
+  </section>;
+}
+
 export function VoyageMetrics({ analysis, t }: { analysis: Analysis; t: Translate }) {
   const metrics = [
-    { label: "Estimated fuel savings", main: usd(analysis.grossSavings), detail: t("{tons} t less fuel · ${price}/t", { tons: analysis.fuelSaved, price: VOYAGE.fuelPrice }), icon: Fuel, accent: true },
-    { label: "Port wait avoided", main: t("{hours} h", { hours: analysis.avoidedWait.toFixed(1) }), detail: t("{hours} h remaining", { hours: analysis.remainingWait.toFixed(1) }), icon: Timer },
+    { label: "Estimated fuel savings", main: usd(analysis.grossSavings),
+      detail: t("Baseline {baseline} → JIT {jit}", { baseline: usd(analysis.baselineFuelCost), jit: usd(analysis.jitFuelCost) }), icon: Fuel, accent: true },
+    { label: "Estimated demurrage reduction", main: usd(analysis.demurrageTransfer),
+      detail: t("Baseline {baseline} → JIT {jit}", { baseline: usd(analysis.baselineDemurrage), jit: usd(analysis.remainingDemurrage) }), icon: Timer },
     { label: "Modeled JIT speed", main: t("{speed} kn", { speed: analysis.speed.toFixed(1) }), detail: t("Baseline {speed} kn", { speed: VOYAGE.baselineSpeed.toFixed(1) }), icon: Route },
-    { label: "Shared net benefit", main: usd(analysis.sharedGain), detail: t("Before performance fee"), icon: Droplets },
+    { label: "Estimated shared net benefit", main: usd(analysis.sharedGain), detail: t("Before performance fee"), icon: Droplets },
   ] satisfies { label: Message; main: string; detail: string; icon: typeof Fuel; accent?: boolean }[];
   return <div className="metrics" aria-live="polite">
     {metrics.map(({ label, main, detail, icon: Icon, accent }) => <div className={`metric ${accent ? "metric-accent" : ""}`} key={label}>
@@ -131,9 +160,8 @@ export function VoyageMetrics({ analysis, t }: { analysis: Analysis; t: Translat
   </div>;
 }
 
-export function VoyageVisuals({ analysis, onWait, language, t }: { analysis: Analysis; onWait: (wait: number) => void; language: Language; t: Translate }) {
+export function VoyageVisuals({ analysis, onWait, t }: { analysis: Analysis; onWait: (wait: number) => void; t: Translate }) {
   const { targetHours, baselineHours, jitHours, waitHours } = analysis;
-  const locale = language === "ko" ? "ko-KR" : "en-GB";
   const rows = [
     { title: t("Sail fast, then wait"), transit: baselineHours, wait: waitHours, fuel: VOYAGE.baselineFuel, type: "baseline" },
     { title: t("Just-in-time arrival"), transit: jitHours, wait: analysis.remainingWait, fuel: analysis.jitFuel, type: "jit" },
@@ -142,7 +170,7 @@ export function VoyageVisuals({ analysis, onWait, language, t }: { analysis: Ana
     <section className="panel analysis-card" aria-labelledby="arrival-title">
       <div className="panel-head"><div><h2 id="arrival-title">{t("Arrival comparison")}</h2><p>{t("Same berth window, different sailing speeds.")}</p></div><Clock3 size={19} /></div>
       <div className="timeline-chart" aria-label={t("Baseline and just-in-time sailing duration and anchorage wait")}>
-        <div className="chart-meta"><span>{t("TIME FROM DEPARTURE")}</span><span>{t("FUEL USED")}</span></div>
+        <div className="chart-meta"><span>{t("TIME FROM DEPARTURE")}</span><span>{t("MODELED FUEL USE")}</span></div>
         {rows.map((row) => <div className="chart-row" key={row.type}>
           <div className="chart-label"><span>{row.title}</span><span className="mono">{row.fuel} t</span></div>
           <div className="bar-track"><span className={`chart-bar ${row.type}`} style={{ width: `${row.transit / targetHours * 100}%` }} /><span className="chart-bar wait" style={{ width: `${row.wait / targetHours * 100}%` }} /></div>
@@ -152,15 +180,15 @@ export function VoyageVisuals({ analysis, onWait, language, t }: { analysis: Ana
         <div className="chart-legend"><span><i className="legend-baseline" /> {t("Baseline sailing")}</span><span><i className="legend-jit" /> {t("JIT sailing")}</span><span><i className="legend-wait" /> {t("Anchorage wait")}</span></div>
       </div>
       <div className="slider-block">
-        <label htmlFor="berth-wait">{t("Baseline anchorage wait")} <strong className="mono">{t("{hours} h", { hours: waitHours })}</strong></label>
+        <label htmlFor="berth-wait">{t("Assumed anchorage wait")} <strong className="mono">{t("{hours} h", { hours: waitHours })}</strong></label>
         <input id="berth-wait" type="range" min={0} max={24} value={waitHours} onChange={(event) => onWait(Number(event.target.value))} />
         <div className="slider-labels"><span>{t("Available on arrival")}</span><span>{t("24 h delay")}</span></div>
       </div>
     </section>
     <section className="panel route-card" aria-labelledby="route-title">
-      <div className="panel-head"><div><h2 id="route-title">{t("Voyage route")}</h2><p>{t("Kaohsiung to Busan · {distance} nautical miles", { distance: VOYAGE.distanceNm })}</p></div><MapPin size={19} /></div>
+      <div className="panel-head"><div><h2 id="route-title">{t("Voyage route")}</h2><p>{t("Modeled distance · {distance} nautical miles", { distance: VOYAGE.distanceNm })}</p></div><MapPin size={19} /></div>
       <RouteMap t={t} />
-      <div className="route-footer"><div><span>{t("BASELINE ETA")}</span><strong>{voyageTime(baselineHours, locale)} UTC</strong></div><ArrowRight size={15} /><div><span>{t("REQUESTED ARRIVAL")}</span><strong>{voyageTime(targetHours, locale)} UTC</strong></div></div>
+      <div className="route-footer"><div><span>{t("BASELINE SAILING TIME")}</span><strong>{t("{hours} h", { hours: baselineHours.toFixed(1) })}</strong></div><ArrowRight size={15} /><div><span>{t("JIT SAILING TIME")}</span><strong>{t("{hours} h", { hours: jitHours.toFixed(1) })}</strong></div></div>
     </section>
   </div>;
 }

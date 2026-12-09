@@ -24,9 +24,13 @@ export function analyzeVoyage(waitHours: number) {
   // Over the fixed route, longer travel time reduces the exponent to two.
   const jitFuel = Math.round(VOYAGE.baselineFuel * (speed / VOYAGE.baselineSpeed) ** 2);
   const fuelSaved = VOYAGE.baselineFuel - jitFuel;
-  const grossSavings = fuelSaved * VOYAGE.fuelPrice;
+  const baselineFuelCost = VOYAGE.baselineFuel * VOYAGE.fuelPrice;
+  const jitFuelCost = jitFuel * VOYAGE.fuelPrice;
+  const grossSavings = baselineFuelCost - jitFuelCost;
   const avoidedWait = waitHours - remainingWait;
   const demurrageTransfer = Math.round(avoidedWait * VOYAGE.demurragePerDay / 24);
+  const baselineDemurrage = Math.round(waitHours * VOYAGE.demurragePerDay / 24);
+  const remainingDemurrage = baselineDemurrage - demurrageTransfer;
   const addedCost = avoidedWait > 0 ? VOYAGE.addedCost : 0;
   const ownerBefore = grossSavings - demurrageTransfer - addedCost;
   const chartererBefore = demurrageTransfer;
@@ -34,15 +38,11 @@ export function analyzeVoyage(waitHours: number) {
   const fee = Math.min(Math.max(0, Math.floor(sharedGain * 0.10)), 1_000);
   const ownerNet = Math.floor((sharedGain - fee) / 2);
   return { baselineHours, jitHours, targetHours, waitHours, remainingWait, avoidedWait, speed, jitFuel, fuelSaved,
-    grossSavings, addedCost, ownerBefore, chartererBefore, sharedGain, fee, ownerNet,
+    baselineFuelCost, jitFuelCost, grossSavings, baselineDemurrage, remainingDemurrage, demurrageTransfer,
+    addedCost, ownerBefore, chartererBefore, sharedGain, fee, ownerNet,
     chartererNet: sharedGain - fee - ownerNet, compensation: ownerNet - ownerBefore };
 }
 
 export const usd = (amount: number) => new Intl.NumberFormat("en-US", {
   style: "currency", currency: "USD", maximumFractionDigits: 0,
 }).format(amount);
-
-export function voyageTime(hours: number, locale = "en-GB") {
-  return new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
-    hourCycle: "h23", timeZone: "UTC" }).format(VOYAGE.departure + hours * 3_600_000);
-}
